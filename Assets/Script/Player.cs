@@ -34,15 +34,30 @@ public class Player : MonoBehaviour
     private float lastGroundedTime = -10f;
     private float lastJumpTime = -10f;
 
+    [Header("Hurt")]
+    public float InvincibleTime = 2f;
+    [Range(0f, 1f)] public float HurtAlpha = 0.5f;
+    public SpriteRenderer spriteRenderer;
+    private float invincibleUntil = -10f;
+
+    public bool IsInvincible { get { return Time.time < invincibleUntil; } }
+
     void Start()
     {
         rb2d = GetComponent<Rigidbody2D>();
+        if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         pole = GetComponent<PoleAbility>();
         if (pole == null) pole = gameObject.AddComponent<PoleAbility>();
     }
 
     void Update()
     {
+        if (spriteRenderer != null && invincibleUntil > 0f && !IsInvincible)
+        {
+            SetAlpha(1f);
+            invincibleUntil = -10f;
+        }
+
         var gm = Gamemanager.instance;
         if (gm != null && (gm.isPaused || gm.isEndGame))
         {
@@ -124,6 +139,20 @@ public class Player : MonoBehaviour
                 return;
             }
         }
+    }
+
+    public void Hurt()
+    {
+        invincibleUntil = Time.time + InvincibleTime;
+        SetAlpha(HurtAlpha);
+    }
+
+    private void SetAlpha(float alpha)
+    {
+        if (spriteRenderer == null) return;
+        Color c = spriteRenderer.color;
+        c.a = alpha;
+        spriteRenderer.color = c;
     }
 
     public void ResetRigibody()

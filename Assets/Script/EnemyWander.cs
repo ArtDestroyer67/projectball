@@ -10,6 +10,8 @@ public class EnemyWander : MonoBehaviour
     public float waitTime = 1f;
     public int maxHealth = 3;
     public GameObject BloodVFX;
+    public SpriteRenderer spriteRenderer;
+    public bool spriteFacesRight = true;
 
     private Rigidbody2D rb2d;
     private int health;
@@ -21,12 +23,15 @@ public class EnemyWander : MonoBehaviour
     {
         rb2d = GetComponent<Rigidbody2D>();
         health = maxHealth;
+        if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         startX = transform.position.x;
         direction = Random.value < 0.5f ? -1 : 1;
     }
 
     void FixedUpdate()
     {
+        UpdateFlip();
+
         if (waiting)
         {
             rb2d.linearVelocity = new Vector2(0f, rb2d.linearVelocity.y);
@@ -41,6 +46,12 @@ public class EnemyWander : MonoBehaviour
         }
 
         rb2d.linearVelocity = new Vector2(direction * speed, rb2d.linearVelocity.y);
+    }
+
+    private void UpdateFlip()
+    {
+        if (spriteRenderer == null) return;
+        spriteRenderer.flipX = spriteFacesRight ? direction < 0 : direction > 0;
     }
 
     private IEnumerator Turn()
