@@ -15,6 +15,8 @@ public class GrapplePole : MonoBehaviour
     public float grappleRadius = 6f;
     public float defualtPoleCooldown = 1;
     public float cooldown;
+    public float speedMultiplier = 1f;
+    public float reachMultiplier = 1f;
 
     void OnEnable()
     {

@@ -29,6 +29,7 @@ public class PoleAbility : MonoBehaviour
     private bool isFlying;
     private float timeLimit;
     private Vector2 dashDirection;
+    private float currentDashSpeed;
     private float savedGravity;
     private float savedDrag;
 
@@ -164,9 +165,10 @@ public class PoleAbility : MonoBehaviour
 
         savedGravity = rb.gravityScale;
         rb.gravityScale = 0f;
-        rb.linearVelocity = dashDirection * dashSpeed;
+        currentDashSpeed = dashSpeed * Mathf.Max(0.01f, target.speedMultiplier);
+        rb.linearVelocity = dashDirection * currentDashSpeed;
 
-        timeLimit = Time.time + toPole.magnitude / dashSpeed + 0.25f;
+        timeLimit = Time.time + toPole.magnitude / currentDashSpeed + 0.25f;
         isDashing = true;
     }
 
@@ -183,10 +185,12 @@ public class PoleAbility : MonoBehaviour
         Vector2 toPole = (Vector2)target.transform.position - rb.position;
         Vector2 gravity = Physics2D.gravity * rb.gravityScale;
 
-        float flightTime = toPole.magnitude / launchSpeed;
+        float speed = launchSpeed * Mathf.Max(0.01f, target.speedMultiplier);
+        float flightTime = toPole.magnitude / speed;
         flightTime = Mathf.Clamp(flightTime, minFlightTime, maxFlightTime);
 
         Vector2 velocity = toPole / flightTime - 0.5f * gravity * (flightTime + Time.fixedDeltaTime);
+        velocity *= Mathf.Max(0f, target.reachMultiplier);
 
         savedDrag = rb.linearDamping;
         rb.linearDamping = 0f;
@@ -234,7 +238,7 @@ public class PoleAbility : MonoBehaviour
             }
             else
             {
-                rb.linearVelocity = dashDirection * dashSpeed;
+                rb.linearVelocity = dashDirection * currentDashSpeed;
             }
         }
         else if (isFlying)
