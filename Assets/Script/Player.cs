@@ -12,6 +12,8 @@ public class Player : MonoBehaviour
     public float Speed = 1.5f;
     [Tooltip("Extra torque multiplier when pressing the opposite direction")]
     public float TurnBoost = 4f;
+    [Tooltip("Rolling stops adding torque once the ball is this fast sideways")]
+    public float MaxGroundSpeed = 8f;
 
     [Header("Jump")]
     public float JumpForce = 3;
@@ -75,7 +77,9 @@ public class Player : MonoBehaviour
         float torque = -moveInput * Speed;
         bool changingDirection = moveInput * rb2d.angularVelocity > 0f;
         if (changingDirection) torque *= TurnBoost;
-        rb2d.AddTorque(torque);
+        float sidewaysSpeed = rb2d.linearVelocity.x;
+        bool tooFast = Mathf.Abs(sidewaysSpeed) >= MaxGroundSpeed && Mathf.Sign(sidewaysSpeed) == Mathf.Sign(moveInput);
+        if (!tooFast) rb2d.AddTorque(torque);
 
         // In the air torque does not move the ball, so push it sideways directly
         if (!grounded && moveInput != 0f)
