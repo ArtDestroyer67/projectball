@@ -106,7 +106,7 @@ public class Player : MonoBehaviour
         if (changingDirection) torque *= TurnBoost;
         float sidewaysSpeed = rb2d.linearVelocity.x;
         bool tooFast = Mathf.Abs(sidewaysSpeed) >= MaxGroundSpeed && Mathf.Sign(sidewaysSpeed) == Mathf.Sign(input);
-        if (!tooFast) rb2d.AddTorque(torque);
+        if (grounded && !tooFast) rb2d.AddTorque(torque);
 
         if (!grounded && input != 0f)
         {
