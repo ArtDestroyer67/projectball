@@ -29,8 +29,8 @@ public class Player : MonoBehaviour
     public float MaxAirSpeed = 5f;
 
     private float moveInput;
-    private bool jumpRequested;
-    private bool touchingGround;          // set by collision callbacks, read + cleared in FixedUpdate
+    private bool jumpAble;
+    private bool touchingGround;
     private float lastGroundedTime = -10f;
     private float lastJumpTime = -10f;
 
@@ -43,18 +43,17 @@ public class Player : MonoBehaviour
 
     void Update()
     {
-        // Stop controlling while paused / game over
         var gm = Gamemanager.instance;
         if (gm != null && (gm.isPaused || gm.isEndGame))
         {
             moveInput = 0f;
-            jumpRequested = false;
+            jumpAble = false;
             return;
         }
 
         // Read input here, apply physics in FixedUpdate
         moveInput = GetHorizontal();
-        if (JumpPressed()) jumpRequested = true;
+        if (JumpPressed()) jumpAble = true;
     }
 
     void FixedUpdate()
@@ -73,7 +72,6 @@ public class Player : MonoBehaviour
 
     private void Walk(bool grounded)
     {
-        // Rolling torque (works on the ground thanks to friction)
         float torque = -moveInput * Speed;
         bool changingDirection = moveInput * rb2d.angularVelocity > 0f;
         if (changingDirection) torque *= TurnBoost;
@@ -81,7 +79,6 @@ public class Player : MonoBehaviour
         bool tooFast = Mathf.Abs(sidewaysSpeed) >= MaxGroundSpeed && Mathf.Sign(sidewaysSpeed) == Mathf.Sign(moveInput);
         if (!tooFast) rb2d.AddTorque(torque);
 
-        // In the air torque does not move the ball, so push it sideways directly
         if (!grounded && moveInput != 0f)
         {
             float vx = rb2d.linearVelocity.x;
@@ -94,8 +91,8 @@ public class Player : MonoBehaviour
 
     private void Jump(bool grounded)
     {
-        if (!jumpRequested) return;
-        jumpRequested = false;
+        if (!jumpAble) return;
+        jumpAble = false;
 
         bool canJump = Time.time - lastGroundedTime <= CoyoteTime
                        && Time.time - lastJumpTime > JumpCooldown;
@@ -105,17 +102,15 @@ public class Player : MonoBehaviour
             return;
         }
 
-        // Reset vertical speed so every jump is the same height
         Vector2 v = rb2d.linearVelocity;
         v.y = 0f;
         rb2d.linearVelocity = v;
 
         rb2d.AddForce(Vector2.up * JumpForce, ForceMode2D.Impulse);
         lastJumpTime = Time.time;
-        lastGroundedTime = -10f; // use up the coyote time so it cannot jump twice
+        lastGroundedTime = -10f;
     }
 
-    // Standing on something = a contact point whose normal points mostly up
     private void OnCollisionEnter2D(Collision2D collision) { CheckGround(collision); }
     private void OnCollisionStay2D(Collision2D collision)  { CheckGround(collision); }
 
@@ -136,8 +131,6 @@ public class Player : MonoBehaviour
         if (pole != null) pole.CancelAbility();
         rb2d.Sleep();
     }
-
-    // ---- รองรับทั้ง Input Manager เดิม และ Input System ใหม่ (Unity 6) ----
     private float GetHorizontal()
     {
 #if ENABLE_LEGACY_INPUT_MANAGER

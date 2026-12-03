@@ -13,6 +13,8 @@ public class GrapplePole : MonoBehaviour
 
     public PoleType type;
     public float grappleRadius = 6f;
+    public float defualtPoleCooldown = 1;
+    public float cooldown;
 
     void OnEnable()
     {
@@ -29,5 +31,15 @@ public class GrapplePole : MonoBehaviour
         Gizmos.color = type == PoleType.Red_Dash ? Color.red : Color.green;
         Gizmos.DrawWireSphere(transform.position, 0.3f);
         Gizmos.DrawWireSphere(transform.position, grappleRadius);
+    }
+    public void Update(){
+        CooldownPole();
+    }
+    private void CooldownPole(){
+        if (cooldown > 0)
+        {
+            cooldown -= Time.deltaTime;
+        }else
+            cooldown = 0;
     }
 }

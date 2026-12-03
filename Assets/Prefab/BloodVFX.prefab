@@ -9,9 +9,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9202703280854815901}
-  - component: {fileID: 3209804733088689570}
-  - component: {fileID: 5326849684083992716}
-  - component: {fileID: 7485658409201591434}
+  - component: {fileID: 3792362798036488242}
+  - component: {fileID: 3040182119099403707}
+  - component: {fileID: 2312602930785705645}
   m_Layer: 0
   m_Name: BloodVFX
   m_TagString: Untagged
@@ -34,7 +34,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!198 &3209804733088689570
+--- !u!198 &3792362798036488242
 ParticleSystem:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -117,8 +117,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 1.2
-      minScalar: 0.6
+      scalar: 2
+      minScalar: 1
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -170,8 +170,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 9
-      minScalar: 4
+      scalar: 12
+      minScalar: 8
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -288,8 +288,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.2
-      minScalar: 0.08
+      scalar: 0.3
+      minScalar: 0.1
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -3752,7 +3752,7 @@ ParticleSystem:
     m_Bounce:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 0.35
+      scalar: 0.5
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -4824,7 +4824,7 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
---- !u!199 &5326849684083992716
+--- !u!199 &3040182119099403707
 ParticleSystemRenderer:
   serializedVersion: 6
   m_ObjectHideFlags: 0
@@ -4901,7 +4901,7 @@ ParticleSystemRenderer:
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
   m_MaskInteraction: 0
---- !u!114 &7485658409201591434
+--- !u!114 &2312602930785705645
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4914,14 +4914,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   particleCount: 30
-  speed: {x: 4, y: 9}
-  lifetime: {x: 0.6, y: 1.2}
-  size: {x: 0.08, y: 0.2}
+  speed: {x: 8, y: 12}
+  lifetime: {x: 1, y: 2}
+  size: {x: 0.1, y: 0.3}
   gravity: 2
-  bounce: 0.35
+  bounce: 0.5
   particleColorA: {r: 0.55, g: 0, b: 0, a: 1}
   particleColorB: {r: 0.85, g: 0.05, b: 0.05, a: 1}
   destroyWhenFinished: 1
+  particleMaterial: {fileID: 0}
   stainSprites:
   - {fileID: 21300000, guid: 7c0ce8b1d60f78d409f66fd344466806, type: 3}
   - {fileID: 21300000, guid: 64ce22f4e4cc74547a243188423431b1, type: 3}
@@ -4931,7 +4932,7 @@ MonoBehaviour:
   bloodColors:
     serializedVersion: 2
     key0: {r: 0.45, g: 0, b: 0, a: 0.16}
-    key1: {r: 0.8, g: 0.05, b: 0.05, a: 1}
+    key1: {r: 0.8, g: 0.05, b: 0.05, a: 0.5}
     key2: {r: 0, g: 0, b: 0, a: 0}
     key3: {r: 0, g: 0, b: 0, a: 0}
     key4: {r: 0, g: 0, b: 0, a: 0}
@@ -4958,7 +4959,7 @@ MonoBehaviour:
     m_ColorSpace: -1
     m_NumColorKeys: 2
     m_NumAlphaKeys: 2
-  ratio: 0.786
+  ratio: 0.34
   sortingLayerName: Default
   sortingOrder: 10
   clipInsideSpriteMask: 1

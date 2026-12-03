@@ -28,6 +28,7 @@ public class BloodExplosion : MonoBehaviour
     public Color particleColorA = new Color(0.55f, 0f, 0f, 1f);
     public Color particleColorB = new Color(0.85f, 0.05f, 0.05f, 1f);
     public bool destroyWhenFinished = true;
+    public Material particleMaterial;                    // optional: drag any material here (fixes pink)
 
     [Header("Blood stain decals")]
     public Sprite[] stainSprites;                        // leave empty = auto-generated blob
@@ -58,6 +59,22 @@ public class BloodExplosion : MonoBehaviour
     {
         particles = GetComponent<ParticleSystem>();
         if (bloodColors == null) bloodColors = DefaultGradient();
+        EnsureMaterial();   // materials created in code are lost on Play, so re-create here
+    }
+
+    void EnsureMaterial()
+    {
+        var rend = GetComponent<ParticleSystemRenderer>();
+        if (particleMaterial != null) { rend.sharedMaterial = particleMaterial; return; }
+
+        var m = rend.sharedMaterial;
+        bool bad = m == null || m.shader == null || !m.shader.isSupported
+                   || m.shader.name.Contains("Error");
+        if (bad)
+        {
+            var shader = Shader.Find("Sprites/Default");
+            if (shader != null) rend.sharedMaterial = new Material(shader);
+        }
     }
 
     public void Play()
@@ -151,8 +168,7 @@ public class BloodExplosion : MonoBehaviour
         // ---- Renderer: make sure it is not pink ----
         var rend = ps.GetComponent<ParticleSystemRenderer>();
         rend.renderMode = ParticleSystemRenderMode.Billboard;
-        if (rend.sharedMaterial == null || rend.sharedMaterial.shader.name.Contains("Error"))
-            rend.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+        EnsureMaterial();
         rend.sortingOrder = sortingOrder + 1;                  // particles above stains
     }
 

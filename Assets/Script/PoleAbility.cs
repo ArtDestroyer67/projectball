@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 public class PoleAbility : MonoBehaviour
 {
     public GameObject crosshair;
+    public TrailRenderer trail;
 
     public float hoverRadius = 0.8f;
     public float arriveRadius = 0.6f;
@@ -59,7 +60,7 @@ public class PoleAbility : MonoBehaviour
     {
         if (crosshair == null) return;
 
-        crosshair.SetActive(HoveredPole != null);
+        crosshair.SetActive(HoveredPole != null && HoveredPole.cooldown == 0);
 
         if (HoveredPole != null)
         {
@@ -117,6 +118,7 @@ public class PoleAbility : MonoBehaviour
         if (IsBusy) return false;
         if (HoveredPole == null) return false;
         if (!canUsePole) return false;
+        if(HoveredPole.cooldown > 0) return false;
 
         target = HoveredPole;
         canUsePole = false;
@@ -129,6 +131,8 @@ public class PoleAbility : MonoBehaviour
         {
             StartImpulse();
         }
+        trail.time = 0.5f;
+        HoveredPole.cooldown = HoveredPole.defualtPoleCooldown;
 
         CameraShake.Shake(0.1f, 0.08f);
         return true;
@@ -202,6 +206,7 @@ public class PoleAbility : MonoBehaviour
     {
         if (reachedPole) canUsePole = true;
         target = null;
+        trail.time = 0;
     }
 
     void FixedUpdate()
