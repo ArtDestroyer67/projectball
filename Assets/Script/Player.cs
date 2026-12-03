@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 public class Player : MonoBehaviour
 {
     private Rigidbody2D rb2d;
+    private PoleAbility pole;
 
     [Header("Ground movement (rolling)")]
     public float Speed = 1.5f;
@@ -32,6 +33,8 @@ public class Player : MonoBehaviour
     void Start()
     {
         rb2d = GetComponent<Rigidbody2D>();
+        pole = GetComponent<PoleAbility>();
+        if (pole == null) pole = gameObject.AddComponent<PoleAbility>();
     }
 
     void Update()
@@ -54,10 +57,15 @@ public class Player : MonoBehaviour
     {
         bool grounded = touchingGround;
         touchingGround = false;
-        if (grounded) lastGroundedTime = Time.time;
+        if (grounded)
+        {
+            lastGroundedTime = Time.time;
+            pole.NotifyGrounded();
+        }
 
-        Walk(grounded);
-        Jump();
+        // while dashing / flying to a pole the ability owns the movement
+        if (!pole.IsBusy) Walk(grounded);
+        Jump(grounded);
     }
 
     private void Walk(bool grounded)
@@ -76,14 +84,19 @@ public class Player : MonoBehaviour
         }
     }
 
-    private void Jump()
+    private void Jump(bool grounded)
     {
         if (!jumpRequested) return;
         jumpRequested = false;
 
         bool canJump = Time.time - lastGroundedTime <= CoyoteTime
                        && Time.time - lastJumpTime > JumpCooldown;
-        if (!canJump) return;   // already in the air -> no extra jump
+        if (!canJump)
+        {
+            // already in the air: Jump pressed again + mouse over a pole -> dash / impulse
+            if (!grounded) pole.TryUse();
+            return;
+        }
 
         // Reset vertical speed so every jump is the same height
         Vector2 v = rb2d.linearVelocity;
@@ -113,6 +126,7 @@ public class Player : MonoBehaviour
 
     public void ResetRigibody()
     {
+        if (pole != null) pole.CancelAbility();
         rb2d.Sleep();
     }
 
