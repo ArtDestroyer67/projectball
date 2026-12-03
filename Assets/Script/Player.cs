@@ -7,8 +7,27 @@ public class Player : MonoBehaviour
 {
     private Rigidbody2D rb2d;
 
+    [Header("Ground movement (rolling)")]
     public float Speed = 1.5f;
+
+    [Header("Jump")]
     public float JumpForce = 3;
+    [Tooltip("Grace time after leaving the ground in which a jump is still allowed")]
+    public float CoyoteTime = 0.1f;
+    [Tooltip("Minimum time between two jumps")]
+    public float JumpCooldown = 0.2f;
+
+    [Header("Air control")]
+    [Tooltip("Sideways push while in the air")]
+    public float AirMoveForce = 8f;
+    [Tooltip("Air force stops pushing once the ball is this fast sideways")]
+    public float MaxAirSpeed = 5f;
+
+    private float moveInput;
+    private bool jumpRequested;
+    private bool touchingGround;          // set by collision callbacks, read + cleared in FixedUpdate
+    private float lastGroundedTime = -10f;
+    private float lastJumpTime = -10f;
 
     void Start()
     {
@@ -17,27 +36,79 @@ public class Player : MonoBehaviour
 
     void Update()
     {
-        // หยุดควบคุมตอน Pause / จบเกม
+        // Stop controlling while paused / game over
         var gm = Gamemanager.instance;
-        if (gm != null && (gm.isPaused || gm.isEndGame)) return;
+        if (gm != null && (gm.isPaused || gm.isEndGame))
+        {
+            moveInput = 0f;
+            jumpRequested = false;
+            return;
+        }
 
-        Walk();
+        // Read input here, apply physics in FixedUpdate
+        moveInput = GetHorizontal();
+        if (JumpPressed()) jumpRequested = true;
+    }
+
+    void FixedUpdate()
+    {
+        bool grounded = touchingGround;
+        touchingGround = false;
+        if (grounded) lastGroundedTime = Time.time;
+
+        Walk(grounded);
         Jump();
+    }
+
+    private void Walk(bool grounded)
+    {
+        // Rolling torque (works on the ground thanks to friction)
+        rb2d.AddTorque(-moveInput * Speed);
+
+        // In the air torque does not move the ball, so push it sideways directly
+        if (!grounded && moveInput != 0f)
+        {
+            float vx = rb2d.linearVelocity.x;
+            bool belowMax = Mathf.Abs(vx) < MaxAirSpeed;
+            bool turningAround = Mathf.Sign(vx) != Mathf.Sign(moveInput);
+            if (belowMax || turningAround)
+                rb2d.AddForce(Vector2.right * moveInput * AirMoveForce);
+        }
     }
 
     private void Jump()
     {
-        if (JumpPressed())
-        {
-            rb2d.AddForce(Vector2.up * JumpForce, ForceMode2D.Impulse);
-            Debug.Log("Jump");
-        }
+        if (!jumpRequested) return;
+        jumpRequested = false;
+
+        bool canJump = Time.time - lastGroundedTime <= CoyoteTime
+                       && Time.time - lastJumpTime > JumpCooldown;
+        if (!canJump) return;   // already in the air -> no extra jump
+
+        // Reset vertical speed so every jump is the same height
+        Vector2 v = rb2d.linearVelocity;
+        v.y = 0f;
+        rb2d.linearVelocity = v;
+
+        rb2d.AddForce(Vector2.up * JumpForce, ForceMode2D.Impulse);
+        lastJumpTime = Time.time;
+        lastGroundedTime = -10f; // use up the coyote time so it cannot jump twice
     }
 
-    private void Walk()
+    // Standing on something = a contact point whose normal points mostly up
+    private void OnCollisionEnter2D(Collision2D collision) { CheckGround(collision); }
+    private void OnCollisionStay2D(Collision2D collision)  { CheckGround(collision); }
+
+    private void CheckGround(Collision2D collision)
     {
-        float h = GetHorizontal();
-        rb2d.AddTorque(-h * Speed);
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            if (collision.GetContact(i).normal.y > 0.5f)
+            {
+                touchingGround = true;
+                return;
+            }
+        }
     }
 
     public void ResetRigibody()
