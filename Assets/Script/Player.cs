@@ -10,6 +10,8 @@ public class Player : MonoBehaviour
 
     [Header("Ground movement (rolling)")]
     public float Speed = 1.5f;
+    [Tooltip("Extra torque multiplier when pressing the opposite direction")]
+    public float TurnBoost = 4f;
 
     [Header("Jump")]
     public float JumpForce = 3;
@@ -70,7 +72,10 @@ public class Player : MonoBehaviour
     private void Walk(bool grounded)
     {
         // Rolling torque (works on the ground thanks to friction)
-        rb2d.AddTorque(-moveInput * Speed);
+        float torque = -moveInput * Speed;
+        bool changingDirection = moveInput * rb2d.angularVelocity > 0f;
+        if (changingDirection) torque *= TurnBoost;
+        rb2d.AddTorque(torque);
 
         // In the air torque does not move the ball, so push it sideways directly
         if (!grounded && moveInput != 0f)
