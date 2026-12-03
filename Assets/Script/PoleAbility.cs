@@ -12,7 +12,6 @@ public class PoleAbility : MonoBehaviour
     public float arriveRadius = 0.6f;
 
     public float dashSpeed = 22f;
-    public float dashExitSpeed = 0.35f;
 
     public float launchSpeed = 12f;
     public float minFlightTime = 0.3f;
@@ -168,7 +167,7 @@ public class PoleAbility : MonoBehaviour
     void EndDash(bool reachedPole)
     {
         rb.gravityScale = savedGravity;
-        rb.linearVelocity = dashDirection * dashSpeed * dashExitSpeed;
+        rb.linearVelocity = Vector2.zero;
         isDashing = false;
         FinishAbility(reachedPole);
     }
