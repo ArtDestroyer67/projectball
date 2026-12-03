@@ -37,6 +37,8 @@ public class Player : MonoBehaviour
     [Header("Hurt")]
     public float InvincibleTime = 2f;
     [Range(0f, 1f)] public float HurtAlpha = 0.5f;
+    public float BounceForce = 4f;
+    public float BounceUp = 3f;
     public SpriteRenderer spriteRenderer;
     private float invincibleUntil = -10f;
 
@@ -146,6 +148,9 @@ public class Player : MonoBehaviour
     {
         invincibleUntil = Time.time + InvincibleTime;
         SetAlpha(HurtAlpha);
+
+        float forward = Mathf.Abs(rb2d.linearVelocity.x) > 0.1f ? Mathf.Sign(rb2d.linearVelocity.x) : Mathf.Sign(moveInput);
+        rb2d.linearVelocity = new Vector2(-forward * BounceForce, BounceUp);
     }
 
     private void SetAlpha(float alpha)
