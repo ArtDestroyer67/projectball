@@ -8,10 +8,10 @@ TagManager:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - Player
   - Water
   - UI
-  - 
+  - Enemy
   - 
   - 
   - 
@@ -46,6 +46,9 @@ TagManager:
     locked: 0
   - name: Fore
     uniqueID: 1559984149
+    locked: 0
+  - name: UI
+    uniqueID: 1028284021
     locked: 0
   m_RenderingLayers:
   - Default
