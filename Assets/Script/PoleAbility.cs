@@ -10,6 +10,7 @@ public class PoleAbility : MonoBehaviour
     public GameObject crosshair;
     public GameObject dashface;
     public LayerMask blockMask = ~0;
+    [Range(0f, 1f)] public float idleAlpha = 0.5f;
     public Color blockedColor = new Color(1f, 0.2f, 0.2f, 0.8f);
     public TrailRenderer trail;
 
@@ -29,6 +30,7 @@ public class PoleAbility : MonoBehaviour
 
     private Rigidbody2D rb;
     private GrapplePole lockedPole;
+    private bool mouseOnPole;
     private SpriteRenderer[] crosshairSprites;
     private Color[] crosshairColors;
     private GrapplePole target;
@@ -69,10 +71,12 @@ public class PoleAbility : MonoBehaviour
         if (!inputAllowed)
         {
             lockedPole = null;
+            mouseOnPole = false;
         }
         else if (!IsBusy)
         {
             GrapplePole hovered = FindHoveredPole();
+            mouseOnPole = hovered != null;
             if (hovered != null) lockedPole = hovered;
             else if (!IsLockValid(lockedPole)) lockedPole = FindNearestPole();
         }
@@ -141,7 +145,9 @@ public class PoleAbility : MonoBehaviour
         bool blocked = !HasLineOfSight(HoveredPole);
         for (int i = 0; i < crosshairSprites.Length; i++)
         {
-            crosshairSprites[i].color = blocked ? blockedColor : crosshairColors[i];
+            Color color = blocked ? blockedColor : crosshairColors[i];
+            if (!mouseOnPole) color.a *= idleAlpha;
+            crosshairSprites[i].color = color;
         }
     }
 
