@@ -18,6 +18,8 @@ public class Gamemanager : MonoBehaviour
     public float coinShakeMagnitude = 0.06f;
     public bool HasKey;
 
+    public GameObject[] VFX;
+
     public static Gamemanager instance;
 
     private void Awake()
@@ -62,9 +64,13 @@ public class Gamemanager : MonoBehaviour
         AudioManager.Instance.PlayKey();
         Debug.Log("got key");
     }
+    public void ApplyVFX(int index,GameObject entity){
+        Instantiate(VFX[index],entity.transform.position,Quaternion.identity);
+    }
 
     public bool TakeDamage(int amount)
     {
+        ApplyVFX(0,player.gameObject);
         if (isEndGame) return Hp <= 0;
 
         Hp -= amount;

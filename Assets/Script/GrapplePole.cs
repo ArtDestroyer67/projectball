@@ -28,7 +28,6 @@ public class GrapplePole : MonoBehaviour
 
     void OnDrawGizmos()
     {
-        Gizmos.color = type == PoleType.Red_Dash ? Color.red : Color.green;
         Gizmos.DrawWireSphere(transform.position, 0.3f);
         Gizmos.DrawWireSphere(transform.position, grappleRadius);
     }
