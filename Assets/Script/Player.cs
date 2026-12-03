@@ -63,7 +63,6 @@ public class Player : MonoBehaviour
             pole.NotifyGrounded();
         }
 
-        // while dashing / flying to a pole the ability owns the movement
         if (!pole.IsBusy) Walk(grounded);
         Jump(grounded);
     }
@@ -93,7 +92,6 @@ public class Player : MonoBehaviour
                        && Time.time - lastJumpTime > JumpCooldown;
         if (!canJump)
         {
-            // already in the air: Jump pressed again + mouse over a pole -> dash / impulse
             if (!grounded) pole.TryUse();
             return;
         }

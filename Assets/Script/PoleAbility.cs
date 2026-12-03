@@ -3,254 +3,246 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-/// <summary>
-/// Added to the Player automatically by Player.cs.
-/// While in the air: hover a pole with the mouse and press Jump (Space) again.
-///   Red pole   -> DASH: gravity off, flies in a straight line to the pole.
-///   Green pole -> IMPULSE: one impulse, gravity stays on, and the force is solved from the
-///                 distance so the arc goes exactly THROUGH the pole.
-/// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 public class PoleAbility : MonoBehaviour
 {
-    enum State { None, Dashing, Flying }
+    public GameObject crosshair;
 
-    [Header("Targeting")]
-    [Tooltip("How close (world units) the mouse must be to a pole to hover it")]
     public float hoverRadius = 0.8f;
-    [Tooltip("Poles further than this from the ball cannot be used")]
     public float maxRange = 14f;
+    public float arriveRadius = 0.6f;
 
-    [Header("Red pole - Dash")]
     public float dashSpeed = 22f;
-    [Tooltip("Fraction of dash speed kept when arriving (0 = stop dead)")]
-    [Range(0f, 1f)] public float dashExitSpeed = 0.35f;
+    public float dashExitSpeed = 0.35f;
 
-    [Header("Green pole - Impulse (force from distance)")]
-    [Tooltip("Flight time = distance / this. Higher = flatter, faster shot")]
     public float launchSpeed = 12f;
     public float minFlightTime = 0.3f;
     public float maxFlightTime = 1.2f;
 
-    [Header("Common")]
-    public float arriveRadius = 0.45f;
-    [Tooltip("Pole uses per air-time (refilled on the ground)")]
-    public int usesPerAir = 1;
-    [Tooltip("Reaching a pole refills the use, so poles can be chained")]
-    public bool refreshOnReach = true;
-    public float cooldown = 0.1f;
-    public bool cameraShake = true;
+    public GrapplePole HoveredPole { get; private set; }
+    public bool IsBusy { get { return isDashing || isFlying; } }
 
-    public GrapplePole Hovered { get; private set; }
-    public bool IsBusy => state != State.None;
-
-    Rigidbody2D rb;
-    State state = State.None;
-    GrapplePole target;
-    int usesLeft;
-    float nextUseTime;
-    Vector2 lastPos;
-    Vector2 dashDir;
-    float endTime;
-    float savedGravity, savedDrag;
+    private Rigidbody2D rb;
+    private GrapplePole target;
+    private bool canUsePole = true;
+    private bool isDashing;
+    private bool isFlying;
+    private float timeLimit;
+    private Vector2 dashDirection;
+    private float savedGravity;
+    private float savedDrag;
 
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
-        usesLeft = usesPerAir;
     }
 
     void OnDisable()
     {
         CancelAbility();
-        SetHovered(null);
     }
 
-    // ---------------------------------------------------------------- hover
     void Update()
     {
-        var gm = Gamemanager.instance;
-        if (gm != null && (gm.isPaused || gm.isEndGame)) { SetHovered(null); return; }
-        SetHovered(FindHovered());
-    }
-
-    GrapplePole FindHovered()
-    {
-        if (!GetMouseWorld(out Vector2 mouse)) return null;
-
-        GrapplePole best = null;
-        float bestDist = hoverRadius;
-        Vector2 me = transform.position;
-        foreach (var p in GrapplePole.All)
+        Gamemanager gm = Gamemanager.instance;
+        if (gm != null && (gm.isPaused || gm.isEndGame))
         {
-            if (p == null) continue;
-            Vector2 pp = p.transform.position;
-            if (Vector2.Distance(me, pp) > maxRange) continue;
-            float d = Vector2.Distance(mouse, pp);
-            if (d <= bestDist) { bestDist = d; best = p; }
+            HoveredPole = null;
         }
-        return best;
+        else
+        {
+            HoveredPole = FindHoveredPole();
+        }
+
+        ShowCrosshair();
     }
 
-    void SetHovered(GrapplePole p)
+    void ShowCrosshair()
     {
-        if (p == Hovered) return;
-        if (Hovered != null) Hovered.SetHovered(false);
-        Hovered = p;
-        if (Hovered != null) Hovered.SetHovered(true);
+        if (crosshair == null) return;
+
+        crosshair.SetActive(HoveredPole != null);
+
+        if (HoveredPole != null)
+        {
+            Vector3 position = HoveredPole.transform.position;
+            position.z = crosshair.transform.position.z;
+            crosshair.transform.position = position;
+        }
     }
 
-    bool GetMouseWorld(out Vector2 world)
+    GrapplePole FindHoveredPole()
     {
-        world = default;
-        var cam = Camera.main;
+        Vector2 mouse;
+        if (!GetMouseWorldPosition(out mouse)) return null;
+
+        GrapplePole closest = null;
+        float closestDistance = hoverRadius;
+
+        foreach (GrapplePole pole in GrapplePole.All)
+        {
+            float distanceToPlayer = Vector2.Distance(transform.position, pole.transform.position);
+            if (distanceToPlayer > maxRange) continue;
+
+            float distanceToMouse = Vector2.Distance(mouse, pole.transform.position);
+            if (distanceToMouse <= closestDistance)
+            {
+                closestDistance = distanceToMouse;
+                closest = pole;
+            }
+        }
+
+        return closest;
+    }
+
+    bool GetMouseWorldPosition(out Vector2 worldPosition)
+    {
+        worldPosition = Vector2.zero;
+
+        Camera cam = Camera.main;
         if (cam == null) return false;
 
-        Vector3 sp = Vector3.zero;
+        Vector3 screenPosition = Vector3.zero;
 #if ENABLE_LEGACY_INPUT_MANAGER
-        sp = Input.mousePosition;
+        screenPosition = Input.mousePosition;
 #elif ENABLE_INPUT_SYSTEM
         if (Mouse.current == null) return false;
-        sp = Mouse.current.position.ReadValue();
-#else
-        return false;
+        screenPosition = Mouse.current.position.ReadValue();
 #endif
-        sp.z = Mathf.Abs(cam.transform.position.z);
-        world = cam.ScreenToWorldPoint(sp);
+        screenPosition.z = Mathf.Abs(cam.transform.position.z);
+        worldPosition = cam.ScreenToWorldPoint(screenPosition);
         return true;
     }
 
-    // ---------------------------------------------------------------- use
-    /// <summary>Called by Player when Jump is pressed in the air. Returns true if a pole fired.</summary>
     public bool TryUse()
     {
-        if (state != State.None) return false;
-        if (Hovered == null) return false;
-        if (usesLeft <= 0 || Time.time < nextUseTime) return false;
+        if (IsBusy) return false;
+        if (HoveredPole == null) return false;
+        if (!canUsePole) return false;
 
-        target = Hovered;
-        usesLeft--;
-        lastPos = rb.position;
+        target = HoveredPole;
+        canUsePole = false;
 
-        if (target.type == PoleType.Red_Dash) StartDash();
-        else StartImpulse();
+        if (target.type == PoleType.Red_Dash)
+        {
+            StartDash();
+        }
+        else
+        {
+            StartImpulse();
+        }
 
-        if (cameraShake) CameraShake.Shake(0.1f, 0.08f);
+        CameraShake.Shake(0.1f, 0.08f);
         return true;
     }
 
-    /// <summary>Called by Player every physics step it is standing on something.</summary>
     public void NotifyGrounded()
     {
-        if (state == State.None) usesLeft = usesPerAir;
+        if (!IsBusy) canUsePole = true;
     }
 
     public void CancelAbility()
     {
         if (rb == null) return;
-        if (state == State.Dashing) rb.gravityScale = savedGravity;
-        if (state == State.Flying) rb.linearDamping = savedDrag;
-        state = State.None;
+
+        if (isDashing) rb.gravityScale = savedGravity;
+        if (isFlying) rb.linearDamping = savedDrag;
+
+        isDashing = false;
+        isFlying = false;
         target = null;
     }
 
-    // ---- red: dash ----
     void StartDash()
     {
-        Vector2 to = (Vector2)target.transform.position - rb.position;
-        dashDir = to.normalized;
+        Vector2 toPole = (Vector2)target.transform.position - rb.position;
+        dashDirection = toPole.normalized;
+
         savedGravity = rb.gravityScale;
         rb.gravityScale = 0f;
-        rb.linearVelocity = dashDir * dashSpeed;
-        endTime = Time.time + to.magnitude / dashSpeed + 0.25f;
-        state = State.Dashing;
+        rb.linearVelocity = dashDirection * dashSpeed;
+
+        timeLimit = Time.time + toPole.magnitude / dashSpeed + 0.25f;
+        isDashing = true;
     }
 
-    void EndDash(bool reached)
+    void EndDash(bool reachedPole)
     {
         rb.gravityScale = savedGravity;
-        rb.linearVelocity = dashDir * dashSpeed * dashExitSpeed;
-        state = State.None;
-        Finish(reached);
+        rb.linearVelocity = dashDirection * dashSpeed * dashExitSpeed;
+        isDashing = false;
+        FinishAbility(reachedPole);
     }
 
-    // ---- green: impulse with gravity ----
     void StartImpulse()
     {
-        Vector2 d = (Vector2)target.transform.position - rb.position;
-        Vector2 g = Physics2D.gravity * rb.gravityScale;
+        Vector2 toPole = (Vector2)target.transform.position - rb.position;
+        Vector2 gravity = Physics2D.gravity * rb.gravityScale;
 
-        // Flight time grows with distance -> farther pole = bigger impulse automatically.
-        float T = Mathf.Clamp(d.magnitude / Mathf.Max(0.01f, launchSpeed), minFlightTime, maxFlightTime);
+        float flightTime = toPole.magnitude / launchSpeed;
+        flightTime = Mathf.Clamp(flightTime, minFlightTime, maxFlightTime);
 
-        // Solve  d = v*T + 1/2*g*T^2  for v. (+dt term because Box2D integrates in discrete steps.)
-        Vector2 v = d / T - 0.5f * g * (T + Time.fixedDeltaTime);
+        Vector2 velocity = toPole / flightTime - 0.5f * gravity * (flightTime + Time.fixedDeltaTime);
 
         savedDrag = rb.linearDamping;
-        rb.linearDamping = 0f;                 // drag would make the arc miss the pole
-        rb.linearVelocity = Vector2.zero;      // same shot no matter how fast we were moving
-        rb.AddForce(v * rb.mass, ForceMode2D.Impulse);
+        rb.linearDamping = 0f;
+        rb.linearVelocity = Vector2.zero;
+        rb.AddForce(velocity * rb.mass, ForceMode2D.Impulse);
 
-        endTime = Time.time + T + 0.15f;
-        state = State.Flying;
+        timeLimit = Time.time + flightTime + 0.15f;
+        isFlying = true;
     }
 
-    void EndImpulse(bool reached)
+    void EndImpulse(bool reachedPole)
     {
         rb.linearDamping = savedDrag;
-        state = State.None;
-        Finish(reached);
+        isFlying = false;
+        FinishAbility(reachedPole);
     }
 
-    void Finish(bool reached)
+    void FinishAbility(bool reachedPole)
     {
-        nextUseTime = Time.time + cooldown;
-        if (reached && refreshOnReach) usesLeft = usesPerAir;
+        if (reachedPole) canUsePole = true;
         target = null;
     }
 
-    // ---------------------------------------------------------------- physics
     void FixedUpdate()
     {
-        Vector2 pos = rb.position;
+        if (!IsBusy) return;
 
-        if (state != State.None)
+        if (target == null)
         {
-            if (target == null) { CancelAbility(); lastPos = pos; return; }
-
-            Vector2 tp = target.transform.position;
-            bool reached = DistToSegment(tp, lastPos, pos) <= arriveRadius;
-
-            if (state == State.Dashing)
-            {
-                Vector2 to = tp - pos;
-                if (reached || Vector2.Dot(to, dashDir) <= 0f) EndDash(true);
-                else if (Time.time > endTime) EndDash(false);
-                else rb.linearVelocity = dashDir * dashSpeed;   // straight line, no gravity
-            }
-            else // Flying
-            {
-                if (reached) EndImpulse(true);
-                else if (Time.time > endTime) EndImpulse(false);
-            }
+            CancelAbility();
+            return;
         }
 
-        lastPos = pos;
+        float distance = Vector2.Distance(rb.position, target.transform.position);
+        bool reachedPole = distance <= arriveRadius;
+        bool timeIsUp = Time.time > timeLimit;
+
+        if (isDashing)
+        {
+            if (reachedPole || timeIsUp)
+            {
+                EndDash(reachedPole);
+            }
+            else
+            {
+                rb.linearVelocity = dashDirection * dashSpeed;
+            }
+        }
+        else if (isFlying)
+        {
+            if (reachedPole || timeIsUp)
+            {
+                EndImpulse(reachedPole);
+            }
+        }
     }
 
-    // hit a wall / floor mid-ability -> stop it
     void OnCollisionEnter2D(Collision2D collision)
     {
-        if (state == State.Dashing) EndDash(false);
-        else if (state == State.Flying) EndImpulse(false);
-    }
-
-    static float DistToSegment(Vector2 p, Vector2 a, Vector2 b)
-    {
-        Vector2 ab = b - a;
-        float l = ab.sqrMagnitude;
-        if (l < 1e-6f) return Vector2.Distance(p, a);
-        float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / l);
-        return Vector2.Distance(p, a + ab * t);
+        if (isDashing) EndDash(false);
+        else if (isFlying) EndImpulse(false);
     }
 }
