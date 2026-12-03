@@ -3,7 +3,6 @@ using UnityEngine;
 public class CollisionDamage : MonoBehaviour
 {
     public int damage = 1;
-    public GameObject BloodVFX;
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
@@ -24,7 +23,6 @@ public class CollisionDamage : MonoBehaviour
 
         bool isDeath = Gamemanager.instance.TakeDamage(damage);
 
-        if (BloodVFX != null) Instantiate(BloodVFX, collision.transform.position, Quaternion.identity);
         if (isDeath)
         {
             Destroy(collision.gameObject);

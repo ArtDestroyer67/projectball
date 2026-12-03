@@ -6,7 +6,7 @@ using UnityEngine;
 public class EnemyWander : MonoBehaviour
 {
     public float speed = 1.5f;
-    public float wanderDistance = 3f;
+    public Vector2 wanderDistanceRandom = new Vector2(0,2);
     public float waitTime = 1f;
     public int maxHealth = 3;
     public GameObject BloodVFX;
@@ -18,14 +18,15 @@ public class EnemyWander : MonoBehaviour
     private float startX;
     private int direction = 1;
     private bool waiting;
+    private float wanderDistance;
 
     void Start()
     {
         rb2d = GetComponent<Rigidbody2D>();
         health = maxHealth;
-        if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         startX = transform.position.x;
         direction = Random.value < 0.5f ? -1 : 1;
+        wanderDistance = Random.Range(wanderDistanceRandom.x, wanderDistanceRandom.y);
     }
 
     void FixedUpdate()
@@ -56,6 +57,7 @@ public class EnemyWander : MonoBehaviour
 
     private IEnumerator Turn()
     {
+        wanderDistance = Random.Range(wanderDistanceRandom.x, wanderDistanceRandom.y);
         waiting = true;
         yield return new WaitForSeconds(waitTime);
         direction = -direction;
@@ -79,7 +81,7 @@ public class EnemyWander : MonoBehaviour
         health -= amount;
         if (health > 0) return false;
 
-        if (BloodVFX != null) Instantiate(BloodVFX, transform.position, Quaternion.identity);
+        Gamemanager.instance.ApplyVFX(0,gameObject);
         Destroy(gameObject);
         return true;
     }
