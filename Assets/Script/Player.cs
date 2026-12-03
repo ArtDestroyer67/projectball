@@ -40,7 +40,8 @@ public class Player : MonoBehaviour
     public SpriteRenderer spriteRenderer;
     private float invincibleUntil = -10f;
 
-    public bool IsInvincible { get { return Time.time < invincibleUntil; } }
+    private bool HurtActive { get { return Time.time < invincibleUntil; } }
+    public bool IsInvincible { get { return HurtActive || (pole != null && pole.IsDashing); } }
 
     void Start()
     {
@@ -52,7 +53,7 @@ public class Player : MonoBehaviour
 
     void Update()
     {
-        if (spriteRenderer != null && invincibleUntil > 0f && !IsInvincible)
+        if (spriteRenderer != null && invincibleUntil > 0f && !HurtActive)
         {
             SetAlpha(1f);
             invincibleUntil = -10f;

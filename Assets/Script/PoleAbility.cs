@@ -20,12 +20,14 @@ public class PoleAbility : MonoBehaviour
     public float arriveRadius = 0.6f;
 
     public float dashSpeed = 22f;
+    public int dashDamage = 1;
 
     public float launchSpeed = 12f;
     public float minFlightTime = 0.3f;
     public float maxFlightTime = 1.2f;
 
     public GrapplePole HoveredPole { get; private set; }
+    public bool IsDashing { get { return isDashing; } }
     public bool IsBusy { get { return isDashing || isFlying; } }
 
     private Rigidbody2D rb;
@@ -244,6 +246,8 @@ public class PoleAbility : MonoBehaviour
         isDashing = false;
         isFlying = false;
         target = null;
+        if (trail != null) trail.time = 0;
+        if (dashface != null) dashface.SetActive(false);
     }
 
     void StartDash()
@@ -260,8 +264,14 @@ public class PoleAbility : MonoBehaviour
         isDashing = true;
     }
 
-    void EndDash(bool reachedPole)
+    void EndDash(bool reachedPole, bool damageTarget = true)
     {
+        if (reachedPole && damageTarget && target != null)
+        {
+            EnemyWander enemy = target.GetComponentInParent<EnemyWander>();
+            if (enemy != null) enemy.TakeDamage(dashDamage);
+        }
+
         rb.gravityScale = savedGravity;
         rb.linearVelocity = Vector2.zero;
         isDashing = false;
@@ -326,6 +336,7 @@ public class PoleAbility : MonoBehaviour
             }
             else
             {
+                dashDirection = ((Vector2)target.transform.position - rb.position).normalized;
                 rb.linearVelocity = dashDirection * currentDashSpeed;
             }
         }
@@ -340,7 +351,19 @@ public class PoleAbility : MonoBehaviour
 
     void OnCollisionEnter2D(Collision2D collision)
     {
-        if (isDashing) EndDash(false);
+        if (isDashing)
+        {
+            EnemyWander enemy = collision.collider.GetComponentInParent<EnemyWander>();
+            if (enemy != null)
+            {
+                enemy.TakeDamage(dashDamage);
+                EndDash(true, false);
+            }
+            else
+            {
+                EndDash(false);
+            }
+        }
         else if (isFlying) EndImpulse(false);
     }
 }
