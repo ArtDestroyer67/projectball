@@ -31,7 +31,7 @@ public class CollisionDamage : MonoBehaviour
         }
         else if (player != null)
         {
-            player.Hurt();
+            player.Hurt(transform.position);
         }
     }
 }

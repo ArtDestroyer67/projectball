@@ -144,13 +144,17 @@ public class Player : MonoBehaviour
         }
     }
 
-    public void Hurt()
+    public void Hurt(Vector2 sourcePosition)
     {
         invincibleUntil = Time.time + InvincibleTime;
         SetAlpha(HurtAlpha);
 
-        float forward = Mathf.Abs(rb2d.linearVelocity.x) > 0.1f ? Mathf.Sign(rb2d.linearVelocity.x) : Mathf.Sign(moveInput);
-        rb2d.linearVelocity = new Vector2(-forward * BounceForce, BounceUp);
+        Vector2 direction = (Vector2)transform.position - sourcePosition;
+        if (direction.sqrMagnitude < 0.0001f) direction = Vector2.up;
+
+        Vector2 bounce = direction.normalized * BounceForce;
+        bounce.y = Mathf.Max(bounce.y, BounceUp);
+        rb2d.linearVelocity = bounce;
     }
 
     private void SetAlpha(float alpha)
