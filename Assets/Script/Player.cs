@@ -33,6 +33,8 @@ public class Player : MonoBehaviour
     private bool touchingGround;
     private float lastGroundedTime = -10f;
     private float lastJumpTime = -10f;
+    private bool touchingWall;
+    private float wallNormalX;
 
     [Header("Hurt")]
     public float InvincibleTime = 2f;
@@ -78,32 +80,41 @@ public class Player : MonoBehaviour
     {
         bool grounded = touchingGround;
         touchingGround = false;
+        bool wall = touchingWall;
+        touchingWall = false;
         if (grounded)
         {
             lastGroundedTime = Time.time;
             pole.NotifyGrounded();
         }
 
-        if (!pole.IsBusy) Walk(grounded);
+        if (!pole.IsBusy) Walk(grounded, wall);
         Jump(grounded);
     }
 
-    private void Walk(bool grounded)
+    private void Walk(bool grounded, bool wall)
     {
-        float torque = -moveInput * Speed;
-        bool changingDirection = moveInput * rb2d.angularVelocity > 0f;
+        float input = moveInput;
+        if (wall && !grounded)
+        {
+            rb2d.angularVelocity = 0f;
+            if (input * wallNormalX < 0f) input = 0f;
+        }
+
+        float torque = -input * Speed;
+        bool changingDirection = input * rb2d.angularVelocity > 0f;
         if (changingDirection) torque *= TurnBoost;
         float sidewaysSpeed = rb2d.linearVelocity.x;
-        bool tooFast = Mathf.Abs(sidewaysSpeed) >= MaxGroundSpeed && Mathf.Sign(sidewaysSpeed) == Mathf.Sign(moveInput);
+        bool tooFast = Mathf.Abs(sidewaysSpeed) >= MaxGroundSpeed && Mathf.Sign(sidewaysSpeed) == Mathf.Sign(input);
         if (!tooFast) rb2d.AddTorque(torque);
 
-        if (!grounded && moveInput != 0f)
+        if (!grounded && input != 0f)
         {
             float vx = rb2d.linearVelocity.x;
             bool belowMax = Mathf.Abs(vx) < MaxAirSpeed;
-            bool turningAround = Mathf.Sign(vx) != Mathf.Sign(moveInput);
+            bool turningAround = Mathf.Sign(vx) != Mathf.Sign(input);
             if (belowMax || turningAround)
-                rb2d.AddForce(Vector2.right * moveInput * AirMoveForce);
+                rb2d.AddForce(Vector2.right * input * AirMoveForce);
         }
     }
 
@@ -136,10 +147,15 @@ public class Player : MonoBehaviour
     {
         for (int i = 0; i < collision.contactCount; i++)
         {
-            if (collision.GetContact(i).normal.y > 0.5f)
+            Vector2 normal = collision.GetContact(i).normal;
+            if (normal.y > 0.5f)
             {
                 touchingGround = true;
-                return;
+            }
+            else if (Mathf.Abs(normal.y) < 0.3f && Mathf.Abs(normal.x) > 0.5f)
+            {
+                touchingWall = true;
+                wallNormalX = normal.x;
             }
         }
     }

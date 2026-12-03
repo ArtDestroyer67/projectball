@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -39,6 +40,7 @@ public class PoleAbility : MonoBehaviour
     private float currentDashSpeed;
     private float savedGravity;
     private float savedDrag;
+    private readonly HashSet<EnemyWander> hitEnemies = new HashSet<EnemyWander>();
 
     void Awake()
     {
@@ -243,17 +245,42 @@ public class PoleAbility : MonoBehaviour
         rb.linearVelocity = dashDirection * currentDashSpeed;
 
         timeLimit = Time.time + toPole.magnitude / currentDashSpeed + 0.25f;
+        hitEnemies.Clear();
         isDashing = true;
     }
 
-    void EndDash(bool reachedPole, bool damageTarget = true)
+    bool HitEnemy(EnemyWander enemy)
     {
-        if (reachedPole && damageTarget && target != null)
+        if (enemy == null || !hitEnemies.Add(enemy)) return false;
+        enemy.TakeDamage(dashDamage);
+        return true;
+    }
+
+    bool DashHitbox()
+    {
+        Collider2D body = GetComponent<Collider2D>();
+        if (body == null) return false;
+
+        EnemyWander targetEnemy = target != null ? target.GetComponentInParent<EnemyWander>() : null;
+        bool hitTarget = false;
+
+        Collider2D[] overlaps = Physics2D.OverlapCircleAll(body.bounds.center, body.bounds.extents.x);
+        foreach (Collider2D other in overlaps)
         {
-            EnemyWander enemy = target.GetComponentInParent<EnemyWander>();
-            if (enemy != null) enemy.TakeDamage(dashDamage);
+            EnemyWander enemy = other.GetComponentInParent<EnemyWander>();
+            if (enemy == null) continue;
+
+            HitEnemy(enemy);
+            if (enemy == targetEnemy) hitTarget = true;
         }
 
+        if (!hitTarget) return false;
+        EndDash(true);
+        return true;
+    }
+
+    void EndDash(bool reachedPole)
+    {
         rb.gravityScale = savedGravity;
         rb.linearVelocity = Vector2.zero;
         isDashing = false;
@@ -307,11 +334,14 @@ public class PoleAbility : MonoBehaviour
         }
 
         float distance = Vector2.Distance(rb.position, target.transform.position);
-        bool reachedPole = distance <= arriveRadius;
+        bool targetIsEnemy = isDashing && target.GetComponentInParent<EnemyWander>() != null;
+        bool reachedPole = !targetIsEnemy && distance <= arriveRadius;
         bool timeIsUp = Time.time > timeLimit;
 
         if (isDashing)
         {
+            if (DashHitbox()) return;
+
             if (reachedPole || timeIsUp)
             {
                 EndDash(reachedPole);
@@ -338,8 +368,8 @@ public class PoleAbility : MonoBehaviour
             EnemyWander enemy = collision.collider.GetComponentInParent<EnemyWander>();
             if (enemy != null)
             {
-                enemy.TakeDamage(dashDamage);
-                EndDash(true, false);
+                HitEnemy(enemy);
+                EndDash(true);
             }
             else
             {

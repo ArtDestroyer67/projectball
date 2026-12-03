@@ -66,9 +66,22 @@ public class EnemyWander : MonoBehaviour
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
+        CheckWall(collision);
+    }
+
+    private void OnCollisionStay2D(Collision2D collision)
+    {
+        CheckWall(collision);
+    }
+
+    private void CheckWall(Collision2D collision)
+    {
+        if (waiting || collision.collider.CompareTag("Player")) return;
+
         for (int i = 0; i < collision.contactCount; i++)
         {
-            if (Mathf.Abs(collision.GetContact(i).normal.x) > 0.5f && !collision.collider.CompareTag("Player"))
+            Vector2 normal = collision.GetContact(i).normal;
+            if (Mathf.Abs(normal.y) < 0.5f && normal.x * direction < -0.5f)
             {
                 direction = -direction;
                 return;
