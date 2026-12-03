@@ -9,7 +9,6 @@ public class PoleAbility : MonoBehaviour
     public GameObject crosshair;
 
     public float hoverRadius = 0.8f;
-    public float maxRange = 14f;
     public float arriveRadius = 0.6f;
 
     public float dashSpeed = 22f;
@@ -82,7 +81,7 @@ public class PoleAbility : MonoBehaviour
         foreach (GrapplePole pole in GrapplePole.All)
         {
             float distanceToPlayer = Vector2.Distance(transform.position, pole.transform.position);
-            if (distanceToPlayer > maxRange) continue;
+            if (distanceToPlayer > pole.grappleRadius) continue;
 
             float distanceToMouse = Vector2.Distance(mouse, pole.transform.position);
             if (distanceToMouse <= closestDistance)
