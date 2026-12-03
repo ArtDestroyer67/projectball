@@ -1,25 +1,22 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody2D))]
 public class PlatformCarry : MonoBehaviour
 {
     public float topNormalThreshold = 0.5f;
 
-    private Rigidbody2D rb2d;
-    private Vector2 lastPosition;
+    private Vector3 lastPosition;
     private readonly HashSet<Rigidbody2D> riders = new HashSet<Rigidbody2D>();
 
-    void Awake()
+    void Start()
     {
-        rb2d = GetComponent<Rigidbody2D>();
-        lastPosition = rb2d.position;
+        lastPosition = transform.position;
     }
 
     void FixedUpdate()
     {
-        Vector2 delta = rb2d.position - lastPosition;
-        lastPosition = rb2d.position;
+        Vector2 delta = transform.position - lastPosition;
+        lastPosition = transform.position;
 
         if (delta != Vector2.zero)
         {
@@ -35,8 +32,7 @@ public class PlatformCarry : MonoBehaviour
     private void OnCollisionStay2D(Collision2D collision)
     {
         Rigidbody2D other = collision.rigidbody;
-        if (other == null || other.bodyType != RigidbodyType2D.Dynamic) return;
-        if (other.GetComponent<Player>() == null) return;
+        if (other == null || other.GetComponent<Player>() == null) return;
 
         for (int i = 0; i < collision.contactCount; i++)
         {
