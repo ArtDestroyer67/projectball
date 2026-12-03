@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -9,11 +8,8 @@ public class PoleAbility : MonoBehaviour
 {
     public GameObject crosshair;
     public GameObject dashface;
-    public GameObject markerPrefab;
     public LayerMask blockMask = ~0;
-    public Color reachableColor = new Color(0.3f, 1f, 0.3f, 0.8f);
     public Color blockedColor = new Color(1f, 0.2f, 0.2f, 0.8f);
-    public Color cooldownColor = new Color(0.6f, 0.6f, 0.6f, 0.6f);
     public TrailRenderer trail;
 
     public float hoverRadius = 0.8f;
@@ -31,7 +27,9 @@ public class PoleAbility : MonoBehaviour
     public bool IsBusy { get { return isDashing || isFlying; } }
 
     private Rigidbody2D rb;
-    private readonly Dictionary<GrapplePole, GameObject> markers = new Dictionary<GrapplePole, GameObject>();
+    private GrapplePole lockedPole;
+    private SpriteRenderer[] crosshairSprites;
+    private Color[] crosshairColors;
     private GrapplePole target;
     private bool canUsePole = true;
     private bool isDashing;
@@ -45,89 +43,68 @@ public class PoleAbility : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        if (crosshair != null)
+        {
+            crosshairSprites = crosshair.GetComponentsInChildren<SpriteRenderer>(true);
+            crosshairColors = new Color[crosshairSprites.Length];
+            for (int i = 0; i < crosshairSprites.Length; i++)
+            {
+                crosshairColors[i] = crosshairSprites[i].color;
+            }
+        }
     }
 
     void OnDisable()
     {
         CancelAbility();
-        foreach (GameObject marker in markers.Values)
-        {
-            if (marker != null) marker.SetActive(false);
-        }
-    }
-
-    void OnDestroy()
-    {
-        foreach (GameObject marker in markers.Values)
-        {
-            if (marker != null) Destroy(marker);
-        }
-        markers.Clear();
     }
 
     void Update()
     {
         Gamemanager gm = Gamemanager.instance;
         bool inputAllowed = !(gm != null && (gm.isPaused || gm.isEndGame));
-        HoveredPole = inputAllowed ? FindHoveredPole() : null;
 
+        if (!inputAllowed)
+        {
+            lockedPole = null;
+        }
+        else if (!IsBusy)
+        {
+            GrapplePole hovered = FindHoveredPole();
+            if (hovered != null) lockedPole = hovered;
+            else if (!IsLockValid(lockedPole)) lockedPole = FindNearestPole();
+        }
+
+        HoveredPole = lockedPole;
         ShowCrosshair();
-        ShowRangeMarkers(inputAllowed && HoveredPole == null && !IsBusy);
     }
 
-    void ShowRangeMarkers(bool allowed)
+    bool IsLockValid(GrapplePole pole)
     {
-        List<GrapplePole> dead = null;
-        foreach (GrapplePole key in markers.Keys)
-        {
-            if (key == null)
-            {
-                if (dead == null) dead = new List<GrapplePole>();
-                dead.Add(key);
-            }
-        }
-        if (dead != null)
-        {
-            foreach (GrapplePole key in dead)
-            {
-                if (markers[key] != null) Destroy(markers[key]);
-                markers.Remove(key);
-            }
-        }
+        if (pole == null) return false;
+        if (pole.cooldown > 0) return false;
+        if (Vector2.Distance(transform.position, pole.transform.position) > pole.grappleRadius) return false;
+        return HasLineOfSight(pole);
+    }
 
-        GameObject template = markerPrefab != null ? markerPrefab : crosshair;
-        if (template == null) return;
+    GrapplePole FindNearestPole()
+    {
+        GrapplePole nearest = null;
+        float nearestDistance = float.MaxValue;
 
         foreach (GrapplePole pole in GrapplePole.All)
         {
-            bool inRange = allowed && Vector2.Distance(transform.position, pole.transform.position) <= pole.grappleRadius;
+            if (pole.cooldown > 0) continue;
 
-            GameObject marker;
-            markers.TryGetValue(pole, out marker);
+            float distance = Vector2.Distance(transform.position, pole.transform.position);
+            if (distance > pole.grappleRadius || distance >= nearestDistance) continue;
+            if (!HasLineOfSight(pole)) continue;
 
-            if (!inRange)
-            {
-                if (marker != null) marker.SetActive(false);
-                continue;
-            }
-
-            if (marker == null)
-            {
-                marker = Instantiate(template);
-                markers[pole] = marker;
-            }
-
-            Vector3 position = pole.transform.position;
-            position.z = template.transform.position.z;
-            marker.transform.position = position;
-            marker.SetActive(true);
-
-            Color color = pole.cooldown > 0 ? cooldownColor : (HasLineOfSight(pole) ? reachableColor : blockedColor);
-            foreach (SpriteRenderer sprite in marker.GetComponentsInChildren<SpriteRenderer>())
-            {
-                sprite.color = color;
-            }
+            nearestDistance = distance;
+            nearest = pole;
         }
+
+        return nearest;
     }
 
     public bool HasLineOfSight(GrapplePole pole)
@@ -151,13 +128,18 @@ public class PoleAbility : MonoBehaviour
     {
         if (crosshair == null) return;
 
-        crosshair.SetActive(HoveredPole != null && HoveredPole.cooldown == 0);
+        bool show = HoveredPole != null && HoveredPole.cooldown == 0;
+        crosshair.SetActive(show);
+        if (!show) return;
 
-        if (HoveredPole != null)
+        Vector3 position = HoveredPole.transform.position;
+        position.z = crosshair.transform.position.z;
+        crosshair.transform.position = position;
+
+        bool blocked = !HasLineOfSight(HoveredPole);
+        for (int i = 0; i < crosshairSprites.Length; i++)
         {
-            Vector3 position = HoveredPole.transform.position;
-            position.z = crosshair.transform.position.z;
-            crosshair.transform.position = position;
+            crosshairSprites[i].color = blocked ? blockedColor : crosshairColors[i];
         }
     }
 
@@ -175,7 +157,7 @@ public class PoleAbility : MonoBehaviour
             if (distanceToPlayer > pole.grappleRadius) continue;
 
             float distanceToMouse = Vector2.Distance(mouse, pole.transform.position);
-            if (distanceToMouse <= closestDistance && HasLineOfSight(pole))
+            if (distanceToMouse <= closestDistance)
             {
                 closestDistance = distanceToMouse;
                 closest = pole;
