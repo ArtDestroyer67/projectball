@@ -10,6 +10,8 @@ public class EnemyWander : MonoBehaviour
     public float waitTime = 1f;
     public int maxHealth = 3;
     public GameObject BloodVFX;
+    [Tooltip("Score given to the player when this enemy dies")]
+    public int scoreOnDeath = 10;
     public SpriteRenderer spriteRenderer;
     public bool spriteFacesRight = true;
 
@@ -95,6 +97,7 @@ public class EnemyWander : MonoBehaviour
         if (health > 0) return false;
 
         Gamemanager.instance.ApplyVFX(0,gameObject);
+        if (scoreOnDeath > 0) Gamemanager.instance.UpdateScore(scoreOnDeath);
         Destroy(gameObject);
         return true;
     }

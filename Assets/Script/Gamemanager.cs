@@ -20,6 +20,49 @@ public class Gamemanager : MonoBehaviour
 
     public GameObject[] VFX;
 
+    // ---- Star rating (3 stars) ----
+    [Header("Star Rating (3 stars)")]
+    [Tooltip("Star 1: reach at least this score (coins + enemy kills). 0 = always given")]
+    public int starScoreRequired = 50;
+    [Tooltip("Star 2: finish the level within this many seconds")]
+    public float starTimeLimit = 90f;
+    // Star 3: collect ALL Gem objects in the scene (counted automatically, see Gem.cs)
+
+    [Header("Scenes")]
+    public string menuSceneName = "MainMenu";
+
+    public float ElapsedTime { get; private set; }
+    public int GemsTotal { get; private set; }
+    public int GemsCollected { get; private set; }
+    public bool NewRecord { get; private set; }
+
+    public bool ScoreGoalMet { get { return Score >= starScoreRequired; } }
+    public bool TimeGoalMet  { get { return ElapsedTime <= starTimeLimit; } }
+    public bool GemGoalMet   { get { return GemsTotal > 0 && GemsCollected >= GemsTotal; } }
+
+    // Stars are only given when the player wins. index: 0 = score, 1 = time, 2 = gems
+    public bool IsStarEarned(int index)
+    {
+        if (!isWin) return false;
+        switch (index)
+        {
+            case 0: return ScoreGoalMet;
+            case 1: return TimeGoalMet;
+            case 2: return GemGoalMet;
+        }
+        return false;
+    }
+
+    public int Stars
+    {
+        get
+        {
+            int n = 0;
+            for (int i = 0; i < 3; i++) if (IsStarEarned(i)) n++;
+            return n;
+        }
+    }
+
     public static Gamemanager instance;
 
     private void Awake()
@@ -91,8 +134,24 @@ public class Gamemanager : MonoBehaviour
 
     public void Start()
     {
+        GemsTotal = FindObjectsByType<Gem>(FindObjectsSortMode.None).Length;
         if (player == null) player = FindFirstObjectByType<Player>();
         if (player != null) SaveRespaenPoint(player.transform.position);
+    }
+
+    private void Update()
+    {
+        // Level timer: only runs while playing (not paused / finished)
+        if (isEndGame || isPaused) return;
+        ElapsedTime += Time.deltaTime;
+    }
+
+    public void CollectGem()
+    {
+        GemsCollected++;
+        AudioManager.Instance.PlayKey();
+        CameraShake.Shake(coinShakeDuration, coinShakeMagnitude);
+        Debug.Log("gem " + GemsCollected + " / " + GemsTotal);
     }
 
     public void SaveRespaenPoint(Vector3 point)
@@ -126,7 +185,8 @@ public class Gamemanager : MonoBehaviour
         if (isEndGame) return;
         isEndGame = true;
         isWin = true;
-        Debug.Log("You win");
+        SaveRecord();
+        Debug.Log("You win  stars: " + Stars + "  time: " + FormatTime(ElapsedTime));
     }
 
     public void Lose()
@@ -137,9 +197,45 @@ public class Gamemanager : MonoBehaviour
         Debug.Log("You lose");
     }
 
+    public void GoToMenu()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(menuSceneName);
+    }
+
     public void Restart()
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    ///////////////////// Records (saved with PlayerPrefs, one per scene) //////////////////////
+    private static string TimeKey(string scene)  { return "ball_best_time_" + scene; }
+    private static string StarsKey(string scene) { return "ball_best_stars_" + scene; }
+
+    // -1 = no record yet
+    public static float GetBestTime(string scene)  { return PlayerPrefs.GetFloat(TimeKey(scene), -1f); }
+    public static int GetBestStars(string scene)   { return PlayerPrefs.GetInt(StarsKey(scene), 0); }
+
+    private void SaveRecord()
+    {
+        string scene = SceneManager.GetActiveScene().name;
+
+        float best = GetBestTime(scene);
+        NewRecord = best < 0f || ElapsedTime < best;
+        if (NewRecord) PlayerPrefs.SetFloat(TimeKey(scene), ElapsedTime);
+
+        if (Stars > GetBestStars(scene)) PlayerPrefs.SetInt(StarsKey(scene), Stars);
+        PlayerPrefs.Save();
+    }
+
+    public float BestTime { get { return GetBestTime(SceneManager.GetActiveScene().name); } }
+
+    public static string FormatTime(float seconds)
+    {
+        if (seconds < 0f) seconds = 0f;
+        int m = (int)(seconds / 60f);
+        float s = seconds - m * 60f;
+        return m + ":" + s.ToString("00.0", System.Globalization.CultureInfo.InvariantCulture);
     }
 }
