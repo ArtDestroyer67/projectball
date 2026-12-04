@@ -439,6 +439,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Prop And Player (16x16)_13
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 144
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 38c9a24d30634cb449e453e086daad6e
+      internalID: 1236893540
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -459,16 +481,16 @@ TextureImporter:
       Prop And Player (16x16)_11: 1306513284
       Prop And Player (16x16)_12: 1558067776
       Prop And Player (16x16)_13: 1236893540
-      Prop And Player (16x16)_14: -1400862205
-      Prop And Player (16x16)_15: 97776040
-      Prop And Player (16x16)_16: 332408109
+      Prop And Player (16x16)_14: -1462561266
+      Prop And Player (16x16)_15: -1685687125
+      Prop And Player (16x16)_16: 147596664
       Prop And Player (16x16)_17: 465476803
       Prop And Player (16x16)_18: 342459641
-      Prop And Player (16x16)_19: 479422165
+      Prop And Player (16x16)_19: -782351423
       Prop And Player (16x16)_2: 328420321
-      Prop And Player (16x16)_20: -503868095
-      Prop And Player (16x16)_21: 1170053276
-      Prop And Player (16x16)_22: 1725722325
+      Prop And Player (16x16)_20: 1063888885
+      Prop And Player (16x16)_21: 174313577
+      Prop And Player (16x16)_22: 149996669
       Prop And Player (16x16)_3: -1641411894
       Prop And Player (16x16)_4: 828639368
       Prop And Player (16x16)_5: 1655688585

@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 1801151609484914404}
   - component: {fileID: 5669395096348451298}
   - component: {fileID: 499870034196755602}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: UniEnemyPink
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -140,6 +140,7 @@ MonoBehaviour:
   waitTime: 1
   maxHealth: 1
   BloodVFX: {fileID: 0}
+  scoreOnDeath: 10
   spriteRenderer: {fileID: 2132318037201061819}
   spriteFacesRight: 1
 --- !u!114 &499870034196755602
