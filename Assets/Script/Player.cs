@@ -15,12 +15,10 @@ public class Player : MonoBehaviour
     public float Acceleration = 25f;
     [Tooltip("Extra acceleration multiplier when pressing the opposite direction")]
     public float TurnBoost = 2f;
-    [Tooltip("ON = the ball stops instantly when no key is pressed on the ground. OFF = uses the smooth braking below")]
-    public bool InstantStop = true;
-    [Tooltip("Smooth braking when no key is pressed (only used when Instant Stop is OFF). Lower = slides longer and eases out slowly, higher = stops sooner (still smooth)")]
-    public float StopSmoothing = 4f;
-    [Tooltip("Small constant braking so the last bit of the slide does not crawl forever")]
-    public float MinStopDeceleration = 1.5f;
+    [Tooltip("When the key is released the ball brakes instantly down to this part of its speed (0 = dead stop, 1 = no brake). Then it glides to a stop")]
+    [Range(0f, 1f)] public float ReleaseSpeedKept = 0.2f;
+    [Tooltip("How long the small glide after releasing the key lasts (seconds)")]
+    public float SlideTime = 1f;
     [Tooltip("Slowdown in the air when no key is pressed (0 = keep all momentum)")]
     public float AirDrag = 0.8f;
 
@@ -71,6 +69,7 @@ public class Player : MonoBehaviour
     private PhysicsMaterial2D walkMaterial;
     private PhysicsMaterial2D bounceMaterial;
     private bool bouncing;
+    private bool wasPressing;
 
     private bool HurtActive { get { return Time.time < invincibleUntil; } }
     public bool IsInvincible { get { return HurtActive || (pole != null && pole.IsDashing); } }
@@ -167,15 +166,14 @@ public class Player : MonoBehaviour
                     v.x = Mathf.MoveTowards(v.x, input * MoveSpeed, rate * Time.fixedDeltaTime);
                 }
             }
-            else if (InstantStop)
-            {
-                v.x = 0f;   // key released -> stop right away
-            }
             else
             {
-                // ease-out stop: fast at first, then gently slows down to a full stop
-                v.x *= Mathf.Exp(-StopSmoothing * Time.fixedDeltaTime);
-                v.x = Mathf.MoveTowards(v.x, 0f, MinStopDeceleration * Time.fixedDeltaTime);
+                // 1) the moment the key is released: hard brake, keep only a small part of the speed
+                if (wasPressing) v.x *= ReleaseSpeedKept;
+
+                // 2) then a short smooth glide (~SlideTime seconds) until it stops
+                if (SlideTime <= 0.01f) v.x = 0f;
+                else v.x *= Mathf.Exp(-(3.9f / SlideTime) * Time.fixedDeltaTime);
                 if (Mathf.Abs(v.x) < 0.05f) v.x = 0f;
             }
         }
@@ -191,6 +189,7 @@ public class Player : MonoBehaviour
             v.x *= Mathf.Exp(-AirDrag * Time.fixedDeltaTime);
         }
 
+        wasPressing = hasInput;
         rb2d.linearVelocity = v;
         rb2d.angularVelocity = 0f;
     }
