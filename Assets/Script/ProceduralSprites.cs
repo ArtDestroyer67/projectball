@@ -52,6 +52,34 @@ public static class ProceduralSprites
         });
     }
 
+    // ---------- Ring (white, 1 world unit wide) for shockwaves ----------
+    private static Sprite ring;
+    public static Sprite Ring()
+    {
+        if (ring != null) return ring;
+        const int size = 256;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        var px = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + 0.5f) / size * 2f - 1f;
+                float v = (y + 0.5f) / size * 2f - 1f;
+                float d = Mathf.Sqrt(u * u + v * v);
+                // soft ring between 0.82 and 1.0 (brightest at the outer edge)
+                float a = Mathf.Clamp01((d - 0.78f) / 0.18f) * Mathf.Clamp01((1f - d) / 0.04f);
+                px[y * size + x] = new Color(1f, 1f, 1f, a);
+            }
+        }
+        tex.SetPixels(px);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        tex.Apply();
+        ring = ToSprite(tex, size); // 1 unit wide
+        return ring;
+    }
+
     // ---------- Seamless tile for scrolling backgrounds ----------
     // Every wave uses a whole number of periods, so the left/right and top/bottom edges match.
     public static Texture2D SeamlessTexture(int size = 256)

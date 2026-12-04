@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -43,6 +44,20 @@ public class Player : MonoBehaviour
     private bool touchingWall;
     private float wallNormalX;
 
+    [Header("Ground slam (press Ctrl in the air)")]
+    [Tooltip("Dive speed (units per second)")]
+    public float SlamSpeed = 24f;
+    [Tooltip("Enemies inside this radius take damage when the slam lands")]
+    public float SlamRadius = 3f;
+    public int SlamDamage = 2;
+    [Tooltip("Time before another slam is allowed")]
+    public float SlamCooldown = 0.3f;
+    [Tooltip("Player cannot be hurt while diving")]
+    public bool InvincibleWhileSlamming = true;
+    public float SlamShakeDuration = 0.25f;
+    public float SlamShakeMagnitude = 0.2f;
+    public Color SlamRingColor = new Color(1f, 0.6f, 0.2f, 0.9f);
+
     [Header("Hurt")]
     public float InvincibleTime = 2f;
     [Range(0f, 1f)] public float HurtAlpha = 0.5f;
@@ -61,9 +76,14 @@ public class Player : MonoBehaviour
     private PhysicsMaterial2D walkMaterial;
     private PhysicsMaterial2D bounceMaterial;
     private bool bouncing;
+    private bool slamming;
+    private bool slamQueued;
+    private float slamStartTime;
+    private float nextSlamTime;
 
     private bool HurtActive { get { return Time.time < invincibleUntil; } }
-    public bool IsInvincible { get { return HurtActive || (pole != null && pole.IsDashing); } }
+    public bool IsInvincible { get { return HurtActive || (pole != null && pole.IsDashing) || (InvincibleWhileSlamming && slamming); } }
+    public bool IsSlamming { get { return slamming; } }
 
     void Start()
     {
@@ -72,6 +92,7 @@ public class Player : MonoBehaviour
         // Only the sprite (in a child object) rolls, see UpdateVisualRoll().
         rb2d.freezeRotation = true;
         rb2d.angularVelocity = 0f;
+        rb2d.collisionDetectionMode = CollisionDetectionMode2D.Continuous;   // fast slam must not tunnel through floors
         transform.rotation = Quaternion.identity;
 
         var circle = GetComponent<CircleCollider2D>();
@@ -111,6 +132,7 @@ public class Player : MonoBehaviour
         // Read input here, apply physics in FixedUpdate
         moveInput = GetHorizontal();
         if (JumpPressed()) jumpAble = true;
+        if (SlamPressed()) slamQueued = true;
     }
 
     void FixedUpdate()
@@ -125,8 +147,72 @@ public class Player : MonoBehaviour
             pole.NotifyGrounded();
         }
 
+        bool slamRequested = slamQueued;
+        slamQueued = false;
+
+        if (slamming)
+        {
+            if (pole.IsBusy || Time.time - slamStartTime > 3f)
+            {
+                slamming = false;   // dash took over / safety timeout
+            }
+            else if (grounded)
+            {
+                Land();
+            }
+            else
+            {
+                jumpAble = false;
+                rb2d.linearVelocity = new Vector2(0f, -SlamSpeed);
+                rb2d.angularVelocity = 0f;
+                return;
+            }
+        }
+        else if (slamRequested && !grounded && !pole.IsBusy && Time.time >= nextSlamTime)
+        {
+            StartSlam();
+            return;
+        }
+
         if (!pole.IsBusy) Walk(grounded, wall);
         Jump(grounded);
+    }
+
+    // ---------- Ground slam ----------
+    private void StartSlam()
+    {
+        slamming = true;
+        slamStartTime = Time.time;
+        jumpAble = false;
+        rb2d.linearVelocity = new Vector2(0f, -SlamSpeed);
+    }
+
+    private void Land()
+    {
+        slamming = false;
+        nextSlamTime = Time.time + SlamCooldown;
+        rb2d.linearVelocity = Vector2.zero;
+
+        // damage every enemy in the radius (once each)
+        var hit = new HashSet<EnemyWander>();
+        foreach (var col in Physics2D.OverlapCircleAll(transform.position, SlamRadius))
+        {
+            var enemy = col.GetComponentInParent<EnemyWander>();
+            if (enemy != null) hit.Add(enemy);
+        }
+        foreach (var enemy in hit)
+        {
+            if (enemy != null) enemy.TakeDamage(SlamDamage);
+        }
+
+        ShockwaveRing.Spawn(transform.position, SlamRadius, SlamRingColor);
+        CameraShake.Shake(SlamShakeDuration, SlamShakeMagnitude);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = new Color(1f, 0.6f, 0.2f, 0.8f);
+        Gizmos.DrawWireSphere(transform.position, SlamRadius);
     }
 
     private void Walk(bool grounded, bool wall)
@@ -206,6 +292,7 @@ public class Player : MonoBehaviour
 
     public void Hurt(Vector2 sourcePosition)
     {
+        slamming = false;
         invincibleUntil = Time.time + InvincibleTime;
         SetAlpha(HurtAlpha);
 
@@ -298,6 +385,7 @@ public class Player : MonoBehaviour
 
     public void ResetRigibody()
     {
+        slamming = false;
         if (pole != null) pole.CancelAbility();
         rb2d.Sleep();
     }
@@ -314,6 +402,18 @@ public class Player : MonoBehaviour
         return h;
 #else
         return 0f;
+#endif
+    }
+
+    private bool SlamPressed()
+    {
+#if ENABLE_LEGACY_INPUT_MANAGER
+        return Input.GetKeyDown(KeyCode.LeftControl) || Input.GetKeyDown(KeyCode.RightControl);
+#elif ENABLE_INPUT_SYSTEM
+        var k = Keyboard.current;
+        return k != null && (k.leftCtrlKey.wasPressedThisFrame || k.rightCtrlKey.wasPressedThisFrame);
+#else
+        return false;
 #endif
     }
 
