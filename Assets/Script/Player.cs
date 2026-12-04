@@ -42,6 +42,10 @@ public class Player : MonoBehaviour
     private float lastGroundedTime = -10f;
     private float lastJumpTime = -10f;
     private bool touchingWall;
+    private Transform touchingGroundTransform;
+    private Transform lastPlatform;
+    private Vector2 lastPlatformPos;
+    private Vector2 platformVelocity;
     private float wallNormalX;
 
     [Header("Ground slam (press Ctrl in the air)")]
@@ -141,6 +145,7 @@ public class Player : MonoBehaviour
         touchingGround = false;
         bool wall = touchingWall;
         touchingWall = false;
+        UpdatePlatformVelocity(grounded);
         if (grounded)
         {
             lastGroundedTime = Time.time;
@@ -176,6 +181,39 @@ public class Player : MonoBehaviour
 
         if (!pole.IsBusy) Walk(grounded, wall);
         Jump(grounded);
+    }
+
+    // ---------- Moving platforms ----------
+    // Velocity of the thing we stand on (0 for normal ground). Walking is relative to it,
+    // so the player rides moving platforms smoothly with real physics (no teleporting).
+    private void UpdatePlatformVelocity(bool grounded)
+    {
+        Transform ground = touchingGroundTransform;
+        touchingGroundTransform = null;
+
+        if (grounded && ground != null)
+        {
+            Vector2 pos = ground.position;
+            platformVelocity = (ground == lastPlatform) ? (pos - lastPlatformPos) / Time.fixedDeltaTime : Vector2.zero;
+            lastPlatform = ground;
+            lastPlatformPos = pos;
+        }
+        else
+        {
+            platformVelocity = Vector2.zero;
+            lastPlatform = null;
+        }
+    }
+
+    // Called by hits / grapple: throws the player away and gives up steering for a moment
+    public void Bounce(Vector2 velocity, float lockTime)
+    {
+        slamming = false;
+        rb2d.linearVelocity = velocity;
+        controlLockUntil = Time.time + lockTime;
+        bounceMaterial.bounciness = HurtBounciness;
+        SetMaterial(bounceMaterial);
+        bouncing = true;
     }
 
     // ---------- Ground slam ----------
@@ -232,7 +270,9 @@ public class Player : MonoBehaviour
         {
             // GROUND = normal character: speed is set directly (instant start, instant stop)
             Vector2 v = rb2d.linearVelocity;
-            v.x = input * MoveSpeed;
+            v.x = input * MoveSpeed + platformVelocity.x;
+            // stick to platforms that move up / down
+            if (Mathf.Abs(platformVelocity.y) > 0.01f && v.y <= platformVelocity.y + 0.1f) v.y = platformVelocity.y;
             rb2d.linearVelocity = v;
         }
         else if (Mathf.Abs(input) > 0.01f)
@@ -281,6 +321,7 @@ public class Player : MonoBehaviour
             if (normal.y > 0.5f)
             {
                 touchingGround = true;
+                touchingGroundTransform = collision.rigidbody != null ? collision.rigidbody.transform : collision.collider.transform;
             }
             else if (Mathf.Abs(normal.y) < 0.3f && Mathf.Abs(normal.x) > 0.5f)
             {

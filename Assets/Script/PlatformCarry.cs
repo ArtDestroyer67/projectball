@@ -4,6 +4,8 @@ using UnityEngine;
 public class PlatformCarry : MonoBehaviour
 {
     public float topNormalThreshold = 0.5f;
+    [Tooltip("OFF (default): the Player walks relative to the platform by itself (smooth). ON: old behaviour, teleports riders with the platform")]
+    public bool teleportCarry = false;
 
     private Vector3 lastPosition;
     private readonly HashSet<Rigidbody2D> riders = new HashSet<Rigidbody2D>();
@@ -18,7 +20,7 @@ public class PlatformCarry : MonoBehaviour
         Vector2 delta = transform.position - lastPosition;
         lastPosition = transform.position;
 
-        if (delta != Vector2.zero)
+        if (teleportCarry && delta != Vector2.zero)
         {
             foreach (Rigidbody2D rider in riders)
             {

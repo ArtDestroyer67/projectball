@@ -19,6 +19,11 @@ public class PoleAbility : MonoBehaviour
 
     public float dashSpeed = 22f;
     public int dashDamage = 1;
+    [Tooltip("Bounce away speed when the dash hits an enemy")]
+    public float enemyHitBounceSpeed = 8f;
+    public float enemyHitBounceUp = 4f;
+    [Tooltip("Time the player flies freely after the bounce (no steering)")]
+    public float enemyHitBounceLock = 0.35f;
 
     public float launchSpeed = 12f;
     public float minFlightTime = 0.3f;
@@ -29,6 +34,7 @@ public class PoleAbility : MonoBehaviour
     public bool IsBusy { get { return isDashing || isFlying; } }
 
     private Rigidbody2D rb;
+    private Player player;
     private GrapplePole lockedPole;
     private bool mouseOnPole;
     private SpriteRenderer[] crosshairSprites;
@@ -47,6 +53,7 @@ public class PoleAbility : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        player = GetComponent<Player>();
         if (crosshair != null)
         {
             crosshairSprites = crosshair.GetComponentsInChildren<SpriteRenderer>(true);
@@ -281,16 +288,23 @@ public class PoleAbility : MonoBehaviour
         }
 
         if (!hitTarget) return false;
-        EndDash(true);
+        EndDash(true, true);
         return true;
     }
 
-    void EndDash(bool reachedPole)
+    void EndDash(bool reachedPole, bool bounceOffEnemy = false)
     {
         rb.gravityScale = savedGravity;
         rb.linearVelocity = Vector2.zero;
         isDashing = false;
         FinishAbility(reachedPole);
+
+        // hit an enemy with the grapple dash -> bounce back off it
+        if (bounceOffEnemy && player != null)
+        {
+            Vector2 bounce = -dashDirection * enemyHitBounceSpeed + Vector2.up * enemyHitBounceUp;
+            player.Bounce(bounce, enemyHitBounceLock);
+        }
     }
 
     void StartImpulse()
@@ -375,7 +389,7 @@ public class PoleAbility : MonoBehaviour
             if (enemy != null)
             {
                 HitEnemy(enemy);
-                EndDash(true);
+                EndDash(true, true);
             }
             else
             {
