@@ -30,6 +30,8 @@ public class Player : MonoBehaviour
     [Header("Air control (physics)")]
     [Tooltip("Sideways push while in the air. The body keeps its momentum, only pushed by force")]
     public float AirForce = 12f;
+    [Tooltip("Push multiplier when pressing the OPPOSITE way in the air. Higher = slows down / turns around faster")]
+    public float AirBrakeMultiplier = 2.5f;
     [Tooltip("The air push stops once the ball is this fast sideways")]
     public float MaxAirSpeed = 6f;
 
@@ -154,7 +156,7 @@ public class Player : MonoBehaviour
             bool belowMax = Mathf.Abs(vx) < MaxAirSpeed;
             bool turningAround = vx * input < 0f;
             if (belowMax || turningAround)
-                rb2d.AddForce(Vector2.right * input * AirForce);
+                rb2d.AddForce(Vector2.right * input * AirForce * (turningAround ? AirBrakeMultiplier : 1f));
         }
 
         rb2d.angularVelocity = 0f;
