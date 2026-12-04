@@ -8,12 +8,13 @@ public class Player : MonoBehaviour
     private Rigidbody2D rb2d;
     private PoleAbility pole;
 
-    [Header("Ground movement (rolling)")]
-    public float Speed = 1.5f;
-    [Tooltip("Extra torque multiplier when pressing the opposite direction")]
-    public float TurnBoost = 4f;
-    [Tooltip("Rolling stops adding torque once the ball is this fast sideways")]
-    public float MaxGroundSpeed = 8f;
+    [Header("Ground movement (walking)")]
+    [Tooltip("Walking speed in units per second")]
+    public float WalkSpeed = 5f;
+    [Tooltip("How fast the character reaches walking speed on the ground")]
+    public float GroundAcceleration = 60f;
+    [Tooltip("How fast the character stops when no key is pressed on the ground")]
+    public float GroundDeceleration = 80f;
 
     [Header("Jump")]
     public float JumpForce = 3;
@@ -23,9 +24,9 @@ public class Player : MonoBehaviour
     public float JumpCooldown = 0.2f;
 
     [Header("Air control")]
-    [Tooltip("Sideways push while in the air")]
-    public float AirMoveForce = 8f;
-    [Tooltip("Air force stops pushing once the ball is this fast sideways")]
+    [Tooltip("How fast the character changes sideways speed in the air")]
+    public float AirAcceleration = 30f;
+    [Tooltip("Maximum sideways speed in the air")]
     public float MaxAirSpeed = 5f;
 
     private float moveInput;
@@ -50,6 +51,16 @@ public class Player : MonoBehaviour
     void Start()
     {
         rb2d = GetComponent<Rigidbody2D>();
+        // Walking character: never tumble, stay upright
+        rb2d.freezeRotation = true;
+        rb2d.angularVelocity = 0f;
+        transform.rotation = Quaternion.identity;
+
+        // Walking uses velocity directly, so remove friction (no sticking to walls or ceilings)
+        var noFriction = new PhysicsMaterial2D("PlayerWalk") { friction = 0f, bounciness = 0f };
+        rb2d.sharedMaterial = noFriction;
+        foreach (var col in GetComponents<Collider2D>()) col.sharedMaterial = noFriction;
+
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         pole = GetComponent<PoleAbility>();
         if (pole == null) pole = gameObject.AddComponent<PoleAbility>();
@@ -95,27 +106,31 @@ public class Player : MonoBehaviour
     private void Walk(bool grounded, bool wall)
     {
         float input = moveInput;
-        if (wall && !grounded)
+        // Don't push into a wall while airborne (prevents wall climbing / sticking)
+        if (wall && !grounded && input * wallNormalX < 0f) input = 0f;
+
+        Vector2 v = rb2d.linearVelocity;
+
+        if (grounded)
         {
-            rb2d.angularVelocity = 0f;
-            if (input * wallNormalX < 0f) input = 0f;
+            float target = input * WalkSpeed;
+            float rate = Mathf.Abs(input) > 0.01f ? GroundAcceleration : GroundDeceleration;
+            v.x = Mathf.MoveTowards(v.x, target, rate * Time.fixedDeltaTime);
         }
-
-        float torque = -input * Speed;
-        bool changingDirection = input * rb2d.angularVelocity > 0f;
-        if (changingDirection) torque *= TurnBoost;
-        float sidewaysSpeed = rb2d.linearVelocity.x;
-        bool tooFast = Mathf.Abs(sidewaysSpeed) >= MaxGroundSpeed && Mathf.Sign(sidewaysSpeed) == Mathf.Sign(input);
-        if (grounded && !tooFast) rb2d.AddTorque(torque);
-
-        if (!grounded && input != 0f)
+        else if (Mathf.Abs(input) > 0.01f)
         {
-            float vx = rb2d.linearVelocity.x;
-            bool belowMax = Mathf.Abs(vx) < MaxAirSpeed;
-            bool turningAround = Mathf.Sign(vx) != Mathf.Sign(input);
+            float target = input * MaxAirSpeed;
+            // Allow steering in the air, but don't brake momentum from dashes / bounces
+            bool belowMax = Mathf.Abs(v.x) < MaxAirSpeed;
+            bool turningAround = Mathf.Sign(v.x) != Mathf.Sign(input);
             if (belowMax || turningAround)
-                rb2d.AddForce(Vector2.right * input * AirMoveForce);
+                v.x = Mathf.MoveTowards(v.x, target, AirAcceleration * Time.fixedDeltaTime);
         }
+
+        rb2d.linearVelocity = v;
+
+        // Keep upright every frame
+        rb2d.angularVelocity = 0f;
     }
 
     private void Jump(bool grounded)
