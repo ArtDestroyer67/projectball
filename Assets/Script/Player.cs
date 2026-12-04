@@ -8,19 +8,9 @@ public class Player : MonoBehaviour
     private Rigidbody2D rb2d;
     private PoleAbility pole;
 
-    [Header("Ground movement (ball feel, no spinning body)")]
-    [Tooltip("Top speed on the ground (units per second)")]
+    [Header("Ground movement (normal walking character)")]
+    [Tooltip("Walking speed on the ground. Starts and stops instantly, no sliding")]
     public float MoveSpeed = 7f;
-    [Tooltip("How quickly the ball speeds up. Lower = heavier / more momentum")]
-    public float Acceleration = 25f;
-    [Tooltip("Extra acceleration multiplier when pressing the opposite direction")]
-    public float TurnBoost = 2f;
-    [Tooltip("When the key is released the ball brakes instantly down to this part of its speed (0 = dead stop, 1 = no brake). Then it glides to a stop")]
-    [Range(0f, 1f)] public float ReleaseSpeedKept = 0.2f;
-    [Tooltip("How long the small glide after releasing the key lasts (seconds)")]
-    public float SlideTime = 1f;
-    [Tooltip("Slowdown in the air when no key is pressed (0 = keep all momentum)")]
-    public float AirDrag = 0.8f;
 
     [Header("Visual roll (sprite in a child object)")]
     [Tooltip("Rotate the sprite in the direction the player moves (the physics body never rotates)")]
@@ -37,11 +27,11 @@ public class Player : MonoBehaviour
     [Tooltip("Minimum time between two jumps")]
     public float JumpCooldown = 0.2f;
 
-    [Header("Air control")]
-    [Tooltip("How fast the ball changes sideways speed in the air")]
-    public float AirAcceleration = 15f;
-    [Tooltip("Maximum sideways speed in the air")]
-    public float MaxAirSpeed = 5f;
+    [Header("Air control (physics)")]
+    [Tooltip("Sideways push while in the air. The body keeps its momentum, only pushed by force")]
+    public float AirForce = 12f;
+    [Tooltip("The air push stops once the ball is this fast sideways")]
+    public float MaxAirSpeed = 6f;
 
     private float moveInput;
     private bool jumpAble;
@@ -69,7 +59,6 @@ public class Player : MonoBehaviour
     private PhysicsMaterial2D walkMaterial;
     private PhysicsMaterial2D bounceMaterial;
     private bool bouncing;
-    private bool wasPressing;
 
     private bool HurtActive { get { return Time.time < invincibleUntil; } }
     public bool IsInvincible { get { return HurtActive || (pole != null && pole.IsDashing); } }
@@ -147,50 +136,27 @@ public class Player : MonoBehaviour
         // Don't push into a wall while airborne (prevents wall climbing / sticking)
         if (wall && !grounded && input * wallNormalX < 0f) input = 0f;
 
-        Vector2 v = rb2d.linearVelocity;
-        bool hasInput = Mathf.Abs(input) > 0.01f;
-
-        // still counts as "on the ground" for a split second, so tiny bumps do not cancel the braking
+        // still counts as "on the ground" for a split second, so tiny bumps do not break walking
         bool onGround = grounded
             || (Time.time - lastGroundedTime < 0.08f && Time.time - lastJumpTime > 0.15f);
 
         if (onGround)
         {
-            if (hasInput)
-            {
-                bool reversing = v.x * input < 0f;
-                bool tooFast = Mathf.Abs(v.x) >= MoveSpeed && !reversing;   // keep momentum from dashes / bounces
-                if (!tooFast)
-                {
-                    float rate = Acceleration * (reversing ? TurnBoost : 1f);
-                    v.x = Mathf.MoveTowards(v.x, input * MoveSpeed, rate * Time.fixedDeltaTime);
-                }
-            }
-            else
-            {
-                // 1) the moment the key is released: hard brake, keep only a small part of the speed
-                if (wasPressing) v.x *= ReleaseSpeedKept;
-
-                // 2) then a short smooth glide (~SlideTime seconds) until it stops
-                if (SlideTime <= 0.01f) v.x = 0f;
-                else v.x *= Mathf.Exp(-(3.9f / SlideTime) * Time.fixedDeltaTime);
-                if (Mathf.Abs(v.x) < 0.05f) v.x = 0f;
-            }
+            // GROUND = normal character: speed is set directly (instant start, instant stop)
+            Vector2 v = rb2d.linearVelocity;
+            v.x = input * MoveSpeed;
+            rb2d.linearVelocity = v;
         }
-        else if (hasInput)
+        else if (Mathf.Abs(input) > 0.01f)
         {
-            bool belowMax = Mathf.Abs(v.x) < MaxAirSpeed;
-            bool turningAround = v.x * input < 0f;
+            // AIR = physics: only add a force, momentum is kept
+            float vx = rb2d.linearVelocity.x;
+            bool belowMax = Mathf.Abs(vx) < MaxAirSpeed;
+            bool turningAround = vx * input < 0f;
             if (belowMax || turningAround)
-                v.x = Mathf.MoveTowards(v.x, input * MaxAirSpeed, AirAcceleration * Time.fixedDeltaTime);
-        }
-        else
-        {
-            v.x *= Mathf.Exp(-AirDrag * Time.fixedDeltaTime);
+                rb2d.AddForce(Vector2.right * input * AirForce);
         }
 
-        wasPressing = hasInput;
-        rb2d.linearVelocity = v;
         rb2d.angularVelocity = 0f;
     }
 
