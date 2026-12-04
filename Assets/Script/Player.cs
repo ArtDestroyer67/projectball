@@ -15,8 +15,12 @@ public class Player : MonoBehaviour
     public float Acceleration = 25f;
     [Tooltip("Extra acceleration multiplier when pressing the opposite direction")]
     public float TurnBoost = 2f;
-    [Tooltip("How quickly the ball slows down when no key is pressed. Lower = slides longer")]
-    public float Friction = 8f;
+    [Tooltip("Smooth braking when no key is pressed. Lower = slides longer and eases out slowly, higher = stops sooner (still smooth)")]
+    public float StopSmoothing = 4f;
+    [Tooltip("Small constant braking so the last bit of the slide does not crawl forever")]
+    public float MinStopDeceleration = 1.5f;
+    [Tooltip("Slowdown in the air when no key is pressed (0 = keep all momentum)")]
+    public float AirDrag = 0.8f;
 
     [Header("Visual roll (sprite in a child object)")]
     [Tooltip("Rotate the sprite in the direction the player moves (the physics body never rotates)")]
@@ -145,7 +149,11 @@ public class Player : MonoBehaviour
         Vector2 v = rb2d.linearVelocity;
         bool hasInput = Mathf.Abs(input) > 0.01f;
 
-        if (grounded)
+        // still counts as "on the ground" for a split second, so tiny bumps do not cancel the braking
+        bool onGround = grounded
+            || (Time.time - lastGroundedTime < 0.08f && Time.time - lastJumpTime > 0.15f);
+
+        if (onGround)
         {
             if (hasInput)
             {
@@ -159,7 +167,10 @@ public class Player : MonoBehaviour
             }
             else
             {
-                v.x = Mathf.MoveTowards(v.x, 0f, Friction * Time.fixedDeltaTime);
+                // ease-out stop: fast at first, then gently slows down to a full stop
+                v.x *= Mathf.Exp(-StopSmoothing * Time.fixedDeltaTime);
+                v.x = Mathf.MoveTowards(v.x, 0f, MinStopDeceleration * Time.fixedDeltaTime);
+                if (Mathf.Abs(v.x) < 0.05f) v.x = 0f;
             }
         }
         else if (hasInput)
@@ -168,6 +179,10 @@ public class Player : MonoBehaviour
             bool turningAround = v.x * input < 0f;
             if (belowMax || turningAround)
                 v.x = Mathf.MoveTowards(v.x, input * MaxAirSpeed, AirAcceleration * Time.fixedDeltaTime);
+        }
+        else
+        {
+            v.x *= Mathf.Exp(-AirDrag * Time.fixedDeltaTime);
         }
 
         rb2d.linearVelocity = v;
