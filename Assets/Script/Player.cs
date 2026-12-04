@@ -8,13 +8,23 @@ public class Player : MonoBehaviour
     private Rigidbody2D rb2d;
     private PoleAbility pole;
 
-    [Header("Ground movement (walking)")]
-    [Tooltip("Walking speed in units per second")]
-    public float WalkSpeed = 5f;
-    [Tooltip("How fast the character reaches walking speed on the ground")]
-    public float GroundAcceleration = 60f;
-    [Tooltip("How fast the character stops when no key is pressed on the ground")]
-    public float GroundDeceleration = 80f;
+    [Header("Ground movement (ball feel, no spinning body)")]
+    [Tooltip("Top speed on the ground (units per second)")]
+    public float MoveSpeed = 7f;
+    [Tooltip("How quickly the ball speeds up. Lower = heavier / more momentum")]
+    public float Acceleration = 25f;
+    [Tooltip("Extra acceleration multiplier when pressing the opposite direction")]
+    public float TurnBoost = 2f;
+    [Tooltip("How quickly the ball slows down when no key is pressed. Lower = slides longer")]
+    public float Friction = 8f;
+
+    [Header("Visual roll (sprite in a child object)")]
+    [Tooltip("Rotate the sprite in the direction the player moves (the physics body never rotates)")]
+    public bool RollVisual = true;
+    [Tooltip("1 = looks like a real rolling ball. Lower = slower spin")]
+    public float RollMultiplier = 1f;
+    [Tooltip("Spin speed limit in degrees per second")]
+    public float MaxSpinSpeed = 900f;
 
     [Header("Jump")]
     public float JumpForce = 3;
@@ -24,8 +34,8 @@ public class Player : MonoBehaviour
     public float JumpCooldown = 0.2f;
 
     [Header("Air control")]
-    [Tooltip("How fast the character changes sideways speed in the air")]
-    public float AirAcceleration = 30f;
+    [Tooltip("How fast the ball changes sideways speed in the air")]
+    public float AirAcceleration = 15f;
     [Tooltip("Maximum sideways speed in the air")]
     public float MaxAirSpeed = 5f;
 
@@ -42,8 +52,19 @@ public class Player : MonoBehaviour
     [Range(0f, 1f)] public float HurtAlpha = 0.5f;
     public float BounceForce = 4f;
     public float BounceUp = 3f;
+    [Tooltip("Time after being hit in which the ball flies freely (no steering) so the bounce is visible")]
+    public float HurtControlLock = 0.35f;
+    [Tooltip("Bounciness of the ball while it is bouncing off after a hit")]
+    [Range(0f, 1f)] public float HurtBounciness = 0.5f;
     public SpriteRenderer spriteRenderer;
     private float invincibleUntil = -10f;
+    private float controlLockUntil = -10f;
+
+    private Transform visual;
+    private float ballRadius = 0.5f;
+    private PhysicsMaterial2D walkMaterial;
+    private PhysicsMaterial2D bounceMaterial;
+    private bool bouncing;
 
     private bool HurtActive { get { return Time.time < invincibleUntil; } }
     public bool IsInvincible { get { return HurtActive || (pole != null && pole.IsDashing); } }
@@ -51,23 +72,32 @@ public class Player : MonoBehaviour
     void Start()
     {
         rb2d = GetComponent<Rigidbody2D>();
-        // Walking character: never tumble, stay upright
+        // The physics body never rotates -> predictable movement.
+        // Only the sprite (in a child object) rolls, see UpdateVisualRoll().
         rb2d.freezeRotation = true;
         rb2d.angularVelocity = 0f;
         transform.rotation = Quaternion.identity;
 
-        // Walking uses velocity directly, so remove friction (no sticking to walls or ceilings)
-        var noFriction = new PhysicsMaterial2D("PlayerWalk") { friction = 0f, bounciness = 0f };
-        rb2d.sharedMaterial = noFriction;
-        foreach (var col in GetComponents<Collider2D>()) col.sharedMaterial = noFriction;
+        var circle = GetComponent<CircleCollider2D>();
+        if (circle != null)
+            ballRadius = Mathf.Max(0.05f, circle.radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y)));
 
-        if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        // No friction (steering is done by code, so no sticking to walls), bouncy only after a hit
+        walkMaterial = new PhysicsMaterial2D("PlayerRoll") { friction = 0f, bounciness = 0f };
+        bounceMaterial = new PhysicsMaterial2D("PlayerBounce") { friction = 0f, bounciness = HurtBounciness };
+        SetMaterial(walkMaterial);
+
+        SetupVisual();
+
         pole = GetComponent<PoleAbility>();
         if (pole == null) pole = gameObject.AddComponent<PoleAbility>();
     }
 
     void Update()
     {
+        UpdateVisualRoll();
+        UpdateBounceMaterial();
+
         if (spriteRenderer != null && invincibleUntil > 0f && !HurtActive)
         {
             SetAlpha(1f);
@@ -105,31 +135,42 @@ public class Player : MonoBehaviour
 
     private void Walk(bool grounded, bool wall)
     {
+        // Just got hit: let the bounce fly, don't steer yet
+        if (Time.time < controlLockUntil) { rb2d.angularVelocity = 0f; return; }
+
         float input = moveInput;
         // Don't push into a wall while airborne (prevents wall climbing / sticking)
         if (wall && !grounded && input * wallNormalX < 0f) input = 0f;
 
         Vector2 v = rb2d.linearVelocity;
+        bool hasInput = Mathf.Abs(input) > 0.01f;
 
         if (grounded)
         {
-            float target = input * WalkSpeed;
-            float rate = Mathf.Abs(input) > 0.01f ? GroundAcceleration : GroundDeceleration;
-            v.x = Mathf.MoveTowards(v.x, target, rate * Time.fixedDeltaTime);
+            if (hasInput)
+            {
+                bool reversing = v.x * input < 0f;
+                bool tooFast = Mathf.Abs(v.x) >= MoveSpeed && !reversing;   // keep momentum from dashes / bounces
+                if (!tooFast)
+                {
+                    float rate = Acceleration * (reversing ? TurnBoost : 1f);
+                    v.x = Mathf.MoveTowards(v.x, input * MoveSpeed, rate * Time.fixedDeltaTime);
+                }
+            }
+            else
+            {
+                v.x = Mathf.MoveTowards(v.x, 0f, Friction * Time.fixedDeltaTime);
+            }
         }
-        else if (Mathf.Abs(input) > 0.01f)
+        else if (hasInput)
         {
-            float target = input * MaxAirSpeed;
-            // Allow steering in the air, but don't brake momentum from dashes / bounces
             bool belowMax = Mathf.Abs(v.x) < MaxAirSpeed;
-            bool turningAround = Mathf.Sign(v.x) != Mathf.Sign(input);
+            bool turningAround = v.x * input < 0f;
             if (belowMax || turningAround)
-                v.x = Mathf.MoveTowards(v.x, target, AirAcceleration * Time.fixedDeltaTime);
+                v.x = Mathf.MoveTowards(v.x, input * MaxAirSpeed, AirAcceleration * Time.fixedDeltaTime);
         }
 
         rb2d.linearVelocity = v;
-
-        // Keep upright every frame
         rb2d.angularVelocity = 0f;
     }
 
@@ -186,6 +227,75 @@ public class Player : MonoBehaviour
         Vector2 bounce = direction.normalized * BounceForce;
         bounce.y = Mathf.Max(bounce.y, BounceUp);
         rb2d.linearVelocity = bounce;
+        controlLockUntil = Time.time + HurtControlLock;
+        bounceMaterial.bounciness = HurtBounciness;
+        SetMaterial(bounceMaterial);
+        bouncing = true;
+    }
+
+    private void UpdateBounceMaterial()
+    {
+        if (bouncing && Time.time >= controlLockUntil)
+        {
+            bouncing = false;
+            SetMaterial(walkMaterial);
+        }
+    }
+
+    private void SetMaterial(PhysicsMaterial2D m)
+    {
+        rb2d.sharedMaterial = m;
+        foreach (var col in GetComponents<Collider2D>()) col.sharedMaterial = m;
+    }
+
+    // ---------- Visual: sprite lives in a child and rolls with the movement ----------
+    private void SetupVisual()
+    {
+        // 1) You already made a child with a SpriteRenderer and assigned it -> use it
+        if (spriteRenderer != null && spriteRenderer.gameObject != gameObject)
+        {
+            visual = spriteRenderer.transform;
+            return;
+        }
+
+        // 2) Sprite is on the player root (the default prefab) -> move it into a child
+        var rootSr = GetComponent<SpriteRenderer>();
+        if (rootSr == null)
+        {
+            if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+            return;
+        }
+
+        var child = new GameObject("Visual");
+        child.layer = gameObject.layer;
+        child.transform.SetParent(transform, false);
+        child.transform.SetAsFirstSibling();
+
+        var sr = child.AddComponent<SpriteRenderer>();
+        sr.sprite = rootSr.sprite;
+        sr.color = rootSr.color;
+        sr.sharedMaterial = rootSr.sharedMaterial;
+        sr.flipX = rootSr.flipX;
+        sr.flipY = rootSr.flipY;
+        sr.sortingLayerID = rootSr.sortingLayerID;
+        sr.sortingOrder = rootSr.sortingOrder;
+        sr.drawMode = rootSr.drawMode;
+        if (rootSr.drawMode != SpriteDrawMode.Simple) sr.size = rootSr.size;
+        sr.maskInteraction = rootSr.maskInteraction;
+
+        rootSr.enabled = false;   // the root no longer draws, the child does
+        spriteRenderer = sr;
+        visual = child.transform;
+    }
+
+    private void UpdateVisualRoll()
+    {
+        if (!RollVisual || visual == null || rb2d == null) return;
+
+        // rolling right = clockwise. angle per second = speed / radius
+        float spin = -rb2d.linearVelocity.x / ballRadius * Mathf.Rad2Deg * RollMultiplier;
+        spin = Mathf.Clamp(spin, -MaxSpinSpeed, MaxSpinSpeed);
+        visual.Rotate(0f, 0f, spin * Time.deltaTime);
     }
 
     private void SetAlpha(float alpha)
