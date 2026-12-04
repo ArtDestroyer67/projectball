@@ -15,7 +15,9 @@ public class Player : MonoBehaviour
     public float Acceleration = 25f;
     [Tooltip("Extra acceleration multiplier when pressing the opposite direction")]
     public float TurnBoost = 2f;
-    [Tooltip("Smooth braking when no key is pressed. Lower = slides longer and eases out slowly, higher = stops sooner (still smooth)")]
+    [Tooltip("ON = the ball stops instantly when no key is pressed on the ground. OFF = uses the smooth braking below")]
+    public bool InstantStop = true;
+    [Tooltip("Smooth braking when no key is pressed (only used when Instant Stop is OFF). Lower = slides longer and eases out slowly, higher = stops sooner (still smooth)")]
     public float StopSmoothing = 4f;
     [Tooltip("Small constant braking so the last bit of the slide does not crawl forever")]
     public float MinStopDeceleration = 1.5f;
@@ -165,6 +167,10 @@ public class Player : MonoBehaviour
                     v.x = Mathf.MoveTowards(v.x, input * MoveSpeed, rate * Time.fixedDeltaTime);
                 }
             }
+            else if (InstantStop)
+            {
+                v.x = 0f;   // key released -> stop right away
+            }
             else
             {
                 // ease-out stop: fast at first, then gently slows down to a full stop
@@ -308,7 +314,9 @@ public class Player : MonoBehaviour
         if (!RollVisual || visual == null || rb2d == null) return;
 
         // rolling right = clockwise. angle per second = speed / radius
-        float spin = -rb2d.linearVelocity.x / ballRadius * Mathf.Rad2Deg * RollMultiplier;
+        float vx = rb2d.linearVelocity.x;
+        if (Mathf.Abs(vx) < 0.05f) return;   // no tiny creeping rotation
+        float spin = -vx / ballRadius * Mathf.Rad2Deg * RollMultiplier;
         spin = Mathf.Clamp(spin, -MaxSpinSpeed, MaxSpinSpeed);
         visual.Rotate(0f, 0f, spin * Time.deltaTime);
     }
