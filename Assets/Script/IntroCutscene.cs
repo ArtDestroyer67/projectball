@@ -8,7 +8,7 @@ using UnityEngine.UI;
 [Serializable]
 public class IntroSlide
 {
-    [Tooltip("Optional picture shown above the text")]
+    [Tooltip("Optional picture shown above the text. Empty or the same picture as the previous slide = keep it on screen, no fade, only the text changes.")]
     public Sprite image;
     [TextArea(2, 6)] public string text;
     [Tooltip("Seconds to wait after the text is fully typed")]
@@ -34,7 +34,7 @@ public class IntroCutscene : MonoBehaviour
     public AudioClip music;
 
     [Header("Fade")]
-    [Tooltip("ON: a slide fades in/out only when it has a picture. A slide with no picture just appears/disappears (no fade).")]
+    [Tooltip("ON: fade only when the picture changes. Same picture (or empty) as the previous slide = no fade, only the text changes.")]
     public bool fadeOnlyWithSprite = true;
 
     [Header("Texts")]
@@ -99,19 +99,21 @@ public class IntroCutscene : MonoBehaviour
     {
         yield return Fade(fadeGroup, 1f, 0f, fadeTime);   // black -> visible
 
+        Sprite onScreen = null;   // picture currently on screen
         for (int i = 0; i < slides.Length; i++)
         {
             var slide = slides[i];
             var next = i + 1 < slides.Length ? slides[i + 1] : null;
-            slideImage.sprite = slide.image;
-            slideImage.enabled = slide.image != null;
+
+            // empty image = keep the previous picture. Same picture as before = no fade, only the text changes.
+            Sprite pic = slide.image != null ? slide.image : onScreen;
+            bool picChanges = pic != onScreen;
+            slideImage.sprite = pic;
+            slideImage.enabled = pic != null;
+            onScreen = pic;
             storyText.text = "";
 
-            // Fade only when a sprite is involved:
-            //  fade IN  : this slide has a sprite
-            //  fade OUT : the NEXT slide has a sprite (next is text-only = hard cut, no fade)
-            bool fadeIn = !fadeOnlyWithSprite || slide.image != null;
-            bool fadeOut = !fadeOnlyWithSprite || (next != null && next.image != null);
+            bool fadeIn = !fadeOnlyWithSprite || picChanges;
             if (fadeIn) yield return Fade(slideGroup, slideGroup.alpha, 1f, fadeTime);
             else slideGroup.alpha = 1f;
 
@@ -132,6 +134,8 @@ public class IntroCutscene : MonoBehaviour
             }
 
             yield return new WaitForSecondsRealtime(slide.holdTime);
+            Sprite nextPic = next == null ? onScreen : (next.image != null ? next.image : onScreen);
+            bool fadeOut = !fadeOnlyWithSprite || (next != null && nextPic != onScreen);
             if (fadeOut) yield return Fade(slideGroup, 1f, 0f, fadeTime);
             // else: keep it visible, the next slide swaps in instantly (the last slide is covered by Leave's fade)
         }
