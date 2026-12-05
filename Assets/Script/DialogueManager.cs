@@ -24,7 +24,6 @@ public class DialogueManager : MonoBehaviour
                 foreach (var m in FindObjectsByType<DialogueManager>(FindObjectsSortMode.None))
                     if (m.isDefaultInstance) { instance = m; break; }
             }
-            if (instance == null) instance = new GameObject("DialogueManager").AddComponent<DialogueManager>();
             return instance;
         }
     }
@@ -36,14 +35,7 @@ public class DialogueManager : MonoBehaviour
     [Tooltip("Pitch of the typing blip. Lower = deeper voice (the boss box uses a low one)")]
     [Range(0.3f, 2f)] public float blipPitch = 1f;
 
-    [Header("Look")]
-    public int textSize = 44;
-    public int nameSize = 40;
-    public Color nameColor = new Color(1f, 0.85f, 0.3f);
-
-    [Header("Scene UI (edit it in the Scene / Game view)")]
-    [Tooltip("Canvas root of the dialogue box. Build it with Tools > Ball > Create Editable Dialogue Canvas. " +
-             "Leave empty and the box is built by code at runtime (old behaviour).")]
+    [Header("Scene UI")]
     public GameObject root;
     public Text nameText;
     public Text bodyText;
@@ -76,8 +68,6 @@ public class DialogueManager : MonoBehaviour
     private bool unlockWhenDone;
     private Action onDone;
 
-    private const float PortraitSize = 240f;
-
     private void Awake()
     {
         if (isDefaultInstance && instance == null) instance = this;
@@ -90,7 +80,7 @@ public class DialogueManager : MonoBehaviour
             textLeftWithPortrait = bodyRect.offsetMin.x;
             root.SetActive(false);
         }
-        else BuildUI();
+        else Debug.LogError("DialogueManager: dialogue box references are missing in this scene.", this);
     }
 
     private bool HasSceneUI()
@@ -109,7 +99,7 @@ public class DialogueManager : MonoBehaviour
                      Action finished = null, bool unlockPlayerWhenDone = true)
     {
         if (IsPlaying || newLines == null || newLines.Length == 0) return false;
-        if (root == null) BuildUI();
+        if (!HasSceneUI()) return false;
         if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
 
         lines = newLines;
@@ -212,70 +202,5 @@ public class DialogueManager : MonoBehaviour
     {
         yield return null;
         if (!IsPlaying) Player.InputLocked = false;
-    }
-
-    private void BuildUI()
-    {
-        if (root != null) return;
-        textLeftWithPortrait = PortraitSize + 80f;
-
-        var canvasGO = new GameObject("Dialogue Canvas", typeof(Canvas), typeof(CanvasScaler));
-        canvasGO.transform.SetParent(transform, false);
-        var canvas = canvasGO.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 100;
-        var scaler = canvasGO.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
-        root = canvasGO;
-
-        var border = UIBuilder.NewRect("Box", canvasGO.transform);
-        border.anchorMin = new Vector2(0.5f, 0f);
-        border.anchorMax = new Vector2(0.5f, 0f);
-        border.pivot = new Vector2(0.5f, 0f);
-        border.anchoredPosition = new Vector2(0f, 50f);
-        border.sizeDelta = new Vector2(1600f, 320f);
-        var borderImg = border.gameObject.AddComponent<Image>();
-        borderImg.color = Color.white;
-        borderImg.raycastTarget = false;
-
-        var inner = UIBuilder.NewRect("Inner", border);
-        UIBuilder.Stretch(inner);
-        inner.offsetMin = new Vector2(8f, 8f);
-        inner.offsetMax = new Vector2(-8f, -8f);
-        var innerImg = inner.gameObject.AddComponent<Image>();
-        innerImg.color = new Color(0f, 0f, 0f, 0.92f);
-        innerImg.raycastTarget = false;
-
-        portraitImage = UIBuilder.MakeImage(inner, "Portrait", null, new Vector2(0f, 0.5f),
-            new Vector2(40f + PortraitSize * 0.5f, 0f), new Vector2(PortraitSize, PortraitSize));
-
-        nameText = UIBuilder.MakeText(inner, "Name", "", nameSize, TextAnchor.UpperLeft,
-            new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
-        nameText.color = nameColor;
-        var nameRt = nameText.rectTransform;
-        nameRt.anchorMin = new Vector2(0f, 1f);
-        nameRt.anchorMax = new Vector2(1f, 1f);
-        nameRt.pivot = new Vector2(0f, 1f);
-        nameRt.offsetMin = new Vector2(PortraitSize + 80f, -80f);
-        nameRt.offsetMax = new Vector2(-40f, -20f);
-
-        bodyText = UIBuilder.MakeText(inner, "Text", "", textSize, TextAnchor.UpperLeft,
-            new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
-        bodyText.verticalOverflow = VerticalWrapMode.Truncate;
-        bodyText.supportRichText = false;
-        bodyRect = bodyText.rectTransform;
-        bodyRect.anchorMin = Vector2.zero;
-        bodyRect.anchorMax = Vector2.one;
-        bodyRect.offsetMin = new Vector2(50f, 30f);
-        bodyRect.offsetMax = new Vector2(-50f, -90f);
-
-        hintText = UIBuilder.MakeText(inner, "Hint", ">>", 44, TextAnchor.LowerRight,
-            new Vector2(1f, 0f), new Vector2(-40f, 20f), new Vector2(120f, 60f));
-        hintText.rectTransform.pivot = new Vector2(1f, 0f);
-
-        root.SetActive(false);
     }
 }

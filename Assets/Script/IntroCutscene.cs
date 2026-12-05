@@ -42,17 +42,12 @@ public class IntroCutscene : MonoBehaviour
     [Tooltip("Escape skips the whole intro")]
     public bool escapeSkipsAll = true;
 
-    [Header("Texts")]
-    public string skipHint = "SPACE: NEXT";
-
-    [Header("Canvas (lives in the scene, move / resize / restyle freely)")]
-    [Tooltip("Right-click this component > 'Build Intro Canvas In Scene' to create these. If empty, a fallback canvas is spawned in code at runtime.")]
+    [Header("Canvas (objects in the scene)")]
     public CanvasGroup slideGroup;
     public CanvasGroup fadeGroup;
     public Image slideImage;
     public TMP_Text storyText;
     public TMP_Text hintText;
-    [Tooltip("Empty = TMP default font (Build Intro Canvas picks ChakraPetch if found)")]
     public TMP_FontAsset font;
 
     private AudioSource sfx;
@@ -82,9 +77,9 @@ public class IntroCutscene : MonoBehaviour
         SetupAudio();
         if (!HasCanvas())
         {
-            Debug.LogWarning("[IntroCutscene] No canvas in the scene, spawning one in code. " +
-                "Right-click the component > 'Build Intro Canvas In Scene' to make it editable.");
-            BuildCanvas();
+            Debug.LogError("[IntroCutscene] Canvas references are missing in this scene.");
+            enabled = false;
+            return;
         }
         slideGroup.alpha = 0f;
         fadeGroup.alpha = 1f;
@@ -215,53 +210,5 @@ public class IntroCutscene : MonoBehaviour
             m.volume = GameSettings.Master * GameSettings.Music;
             m.Play();
         }
-    }
-
-    private void BuildCanvas()
-    {
-        var canvasGO = new GameObject("Intro Canvas", typeof(Canvas), typeof(CanvasScaler));
-        canvasGO.transform.SetParent(transform, false);
-        var canvas = canvasGO.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        var scaler = canvasGO.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
-        var root = canvasGO.transform;
-
-        var bg = UIBuilder.NewRect("Black", root);
-        UIBuilder.Stretch(bg);
-        var bgImg = bg.gameObject.AddComponent<Image>();
-        bgImg.color = Color.black;
-        bgImg.raycastTarget = false;
-
-        var slideRt = UIBuilder.NewRect("Slide", root);
-        UIBuilder.Stretch(slideRt);
-        slideGroup = slideRt.gameObject.AddComponent<CanvasGroup>();
-
-        slideImage = UIBuilder.MakeImage(slideRt, "Picture", null, new Vector2(0.5f, 0.5f),
-            new Vector2(0f, 130f), new Vector2(900f, 560f));
-
-#if UNITY_EDITOR
-        if (font == null) font = UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/ChakraPetch-Regular SDF.asset");
-#endif
-        storyText = UIBuilder.MakeTMP(slideRt, "Story", "", 52, TextAlignmentOptions.Top,
-            new Vector2(0.5f, 0.5f), new Vector2(0f, -300f), new Vector2(1500f, 260f), font);
-        storyText.textWrappingMode = TextWrappingModes.Normal;
-        storyText.overflowMode = TextOverflowModes.Truncate;
-        storyText.richText = false;
-
-        hintText = UIBuilder.MakeTMP(root, "Skip Hint", skipHint, 32, TextAlignmentOptions.BottomRight,
-            new Vector2(1f, 0f), new Vector2(-40f, 30f), new Vector2(700f, 60f), font);
-        hintText.rectTransform.pivot = new Vector2(1f, 0f);
-        hintText.color = new Color(1f, 1f, 1f, 0.45f);
-
-        var cover = UIBuilder.NewRect("Fade", root);
-        UIBuilder.Stretch(cover);
-        var coverImg = cover.gameObject.AddComponent<Image>();
-        coverImg.color = Color.black;
-        coverImg.raycastTarget = false;
-        fadeGroup = cover.gameObject.AddComponent<CanvasGroup>();
-        fadeGroup.alpha = 1f;
     }
 }

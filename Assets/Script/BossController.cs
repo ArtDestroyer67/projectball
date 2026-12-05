@@ -36,7 +36,8 @@ public class BossController : MonoBehaviour
     public UnityEvent onFightStart;
     public UnityEvent onBossDefeated;
 
-    private BossHealthBar healthBar;
+    [Header("Health bar")]
+    public BossHealthBar healthBar;
     private bool started, defeated;
     private Vector3 bodyStart;
 
@@ -60,7 +61,9 @@ public class BossController : MonoBehaviour
         }
         if (leftHand != null) leftHand.Died += OnHandDied;
         if (rightHand != null) rightHand.Died += OnHandDied;
-        healthBar = BossHealthBar.Create(bossName, leftHand, rightHand);
+        if (healthBar == null) healthBar = FindFirstObjectByType<BossHealthBar>();
+        if (healthBar != null) healthBar.Init(bossName, leftHand, rightHand);
+        else Debug.LogWarning("BossController: no BossHealthBar in the scene. Run Tools > Boss Health Bar > Build In Open Scene.", this);
     }
 
     private void Update()
@@ -86,15 +89,15 @@ public class BossController : MonoBehaviour
         yield return new WaitForSecondsRealtime(barsTime + 0.2f);
 
         var dialogue = dialogueUI != null ? dialogueUI : DialogueManager.Instance;
-        dialogue.Play(WithPortrait(Dialogue), true, 0f, null, false);
-        yield return dialogue.WaitUntilClosed();
+        if (dialogue != null && dialogue.Play(WithPortrait(Dialogue), true, 0f, null, false))
+            yield return dialogue.WaitUntilClosed();
 
         CinematicBars.Show(false, barsTime);
         yield return new WaitForSecondsRealtime(barsTime);
         yield return null;
         Player.InputLocked = false;
 
-        healthBar.Show(true);
+        if (healthBar != null) healthBar.Show(true);
         if (leftHand != null) leftHand.Activate(0.5f);
         if (rightHand != null) rightHand.Activate(2.5f);
         onFightStart.Invoke();
@@ -121,7 +124,7 @@ public class BossController : MonoBehaviour
     private IEnumerator Defeat()
     {
         defeated = true;
-        healthBar.Show(false);
+        if (healthBar != null) healthBar.Show(false);
         onBossDefeated.Invoke();
 
         for (int i = 0; i < 4; i++)

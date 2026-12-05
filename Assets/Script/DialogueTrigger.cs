@@ -19,7 +19,9 @@ public class DialogueTrigger : MonoBehaviour
         if (played && playOnce) return;
         if (lines == null || lines.Length == 0) return;
 
-        bool started = DialogueManager.Instance.Play(lines, lockPlayer, autoAdvanceDelay, () => onFinished.Invoke());
+        var manager = DialogueManager.Instance;
+        if (manager == null) return;
+        bool started = manager.Play(lines, lockPlayer, autoAdvanceDelay, () => onFinished.Invoke());
         if (started) played = true;
     }
 }

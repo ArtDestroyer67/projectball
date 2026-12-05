@@ -21,12 +21,6 @@ public class Gem : MonoBehaviour
     {
         var sr = GetComponent<SpriteRenderer>();
         if (sr == null) sr = gameObject.AddComponent<SpriteRenderer>();
-        if (sr.sprite == null)
-        {
-            sr.sprite = ProceduralSprites.Gem();
-            sr.color = gemColor;
-            sr.sortingOrder = 5;
-        }
 
         var col = GetComponent<Collider2D>();
         if (col == null)

@@ -119,7 +119,6 @@ public class UIManager : MonoBehaviour
 
     private void BuildExtras()
     {
-        if (starSprite == null) starSprite = ProceduralSprites.Star();
         var root = transform;
 
         if (!timer.IsSet)
