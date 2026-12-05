@@ -26,6 +26,9 @@ public class BossController : MonoBehaviour
     public float bodyBobAmount = 0.25f;
 
     [Header("Dialogue")]
+    [Tooltip("The boss's own dialogue box, built in the scene so you can restyle it in the viewport " +
+             "(Tools > Ball > Boss > Create Editable Boss Dialogue Canvas). Empty = the shared dialogue box.")]
+    public DialogueManager dialogueUI;
     public DialogueLine[] Dialogue;
 
     [Header("Timing")]
@@ -89,7 +92,7 @@ public class BossController : MonoBehaviour
         yield return new WaitForSecondsRealtime(barsTime + 0.2f);
 
         // 2) trash talk, then explanation (player stays frozen between the two)
-        var dialogue = DialogueManager.Instance;
+        var dialogue = dialogueUI != null ? dialogueUI : DialogueManager.Instance;
         dialogue.Play(WithPortrait(Dialogue), true, 0f, null, false);
         yield return dialogue.WaitUntilClosed();
 

@@ -21,7 +21,11 @@ public class DialogueManager : MonoBehaviour
     {
         get
         {
-            if (instance == null) instance = FindFirstObjectByType<DialogueManager>();
+            if (instance == null)
+            {
+                foreach (var m in FindObjectsByType<DialogueManager>(FindObjectsSortMode.None))
+                    if (m.isDefaultInstance) { instance = m; break; }
+            }
             if (instance == null) instance = new GameObject("DialogueManager").AddComponent<DialogueManager>();
             return instance;
         }
@@ -37,13 +41,28 @@ public class DialogueManager : MonoBehaviour
     public int nameSize = 40;
     public Color nameColor = new Color(1f, 0.85f, 0.3f);
 
+    [Header("Scene UI (edit it in the Scene / Game view)")]
+    [Tooltip("Canvas root of the dialogue box. Build it with Tools > Ball > Create Editable Dialogue Canvas. " +
+             "Leave empty and the box is built by code at runtime (old behaviour).")]
+    public GameObject root;
+    public Text nameText;
+    public Text bodyText;
+    public Text hintText;
+    public Image portraitImage;
+    [Tooltip("Rect of the body text. Its left edge is the text start when a portrait is shown.")]
+    public RectTransform bodyRect;
+    [Tooltip("Left edge of the body text when the line has no portrait")]
+    public float textLeftNoPortrait = 50f;
+
+    [Header("Instance")]
+    [Tooltip("ON = this is the dialogue box everything uses by default. OFF = only used when something points at it " +
+             "directly (e.g. the boss's own dialogue box in BossController).")]
+    public bool isDefaultInstance = true;
+
     public bool IsPlaying { get; private set; }
 
-    private GameObject root;
-    private Text nameText, bodyText, hintText;
-    private Image portraitImage;
-    private RectTransform bodyRect;
     private AudioSource audioSource;
+    private float textLeftWithPortrait;
 
     private DialogueLine[] lines;
     private int index;
@@ -61,8 +80,23 @@ public class DialogueManager : MonoBehaviour
 
     private void Awake()
     {
-        if (instance == null) instance = this;
-        BuildUI();
+        if (isDefaultInstance && instance == null) instance = this;
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+
+        if (HasSceneUI())
+        {
+            textLeftWithPortrait = bodyRect.offsetMin.x;   // the position you set in the editor
+            root.SetActive(false);                         // visible in the editor only, hidden until Play()
+        }
+        else BuildUI();
+    }
+
+    private bool HasSceneUI()
+    {
+        return root != null && nameText != null && bodyText != null && hintText != null
+               && portraitImage != null && bodyRect != null;
     }
 
     private void OnDestroy()
@@ -77,6 +111,7 @@ public class DialogueManager : MonoBehaviour
     {
         if (IsPlaying || newLines == null || newLines.Length == 0) return false;
         if (root == null) BuildUI();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
 
         lines = newLines;
         index = 0;
@@ -112,7 +147,7 @@ public class DialogueManager : MonoBehaviour
         bool hasPortrait = line.portrait != null;
         portraitImage.gameObject.SetActive(hasPortrait);
         portraitImage.sprite = line.portrait;
-        bodyRect.offsetMin = new Vector2(hasPortrait ? PortraitSize + 80f : 50f, 30f);
+        bodyRect.offsetMin = new Vector2(hasPortrait ? textLeftWithPortrait : textLeftNoPortrait, bodyRect.offsetMin.y);
 
         hintText.text = autoDelay > 0f ? "" : ">>";
     }
@@ -185,8 +220,7 @@ public class DialogueManager : MonoBehaviour
     private void BuildUI()
     {
         if (root != null) return;
-        audioSource = gameObject.AddComponent<AudioSource>();
-        audioSource.playOnAwake = false;
+        textLeftWithPortrait = PortraitSize + 80f;
 
         var canvasGO = new GameObject("Dialogue Canvas", typeof(Canvas), typeof(CanvasScaler));
         canvasGO.transform.SetParent(transform, false);

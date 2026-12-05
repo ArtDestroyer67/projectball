@@ -6,6 +6,7 @@ using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 // Editor shortcuts (menu: Tools > Ball):
 //   Tutorial > Create Sensor Door        door that moves when the player is near
@@ -14,6 +15,8 @@ using UnityEngine.SceneManagement;
 //   Create Intro Cutscene Scene          scene "Intro" (MainMenu Play loads it)
 //   Boss > Create Boss Test Scene        ready-to-play arena "BossTest"
 //   Boss > Add Boss To Current Scene     boss + two hands + middle trigger in the open scene
+//   Boss > Create Editable Boss Dialogue Canvas   boss dialogue box as real scene objects (edit in the viewport)
+//   Create Editable Dialogue Canvas      same, but for the shared dialogue box (DialogueTrigger etc.)
 public static class BallToolsSetup
 {
     const string GenFolder = "Assets/Sprite/Generated";
@@ -202,6 +205,132 @@ public static class BallToolsSetup
         Debug.Log("[Ball] BossTest scene saved. Press Play, walk to the middle of the room to start the encounter.");
     }
 
+    // ================================================================ Editable dialogue canvas
+    // The dialogue box used to be built by code at runtime, so it could not be edited. These build the very same box
+    // as normal scene objects: select "Dialogue Canvas" and use the Rect tool (T) in the Scene view, or the Inspector.
+    [MenuItem("Tools/Ball/Create Editable Dialogue Canvas")]
+    public static void CreateEditableDialogueCanvas()
+    {
+        var existing = Object.FindObjectsByType<DialogueManager>(FindObjectsSortMode.None).FirstOrDefault(m => m.isDefaultInstance);
+        if (existing != null && existing.root != null)
+        {
+            Selection.activeGameObject = existing.root;
+            Debug.Log("[Ball] This scene already has an editable dialogue canvas - selected it.");
+            return;
+        }
+        var dm = BuildDialogueCanvas("DialogueManager", true, null, "Guide", "Welcome! Use A / D to move and SPACE to jump.");
+        Selection.activeGameObject = dm.root;
+    }
+
+    [MenuItem("Tools/Ball/Boss/Create Editable Boss Dialogue Canvas")]
+    public static void CreateEditableBossDialogueCanvas()
+    {
+        var boss = Object.FindFirstObjectByType<BossController>();
+        if (boss != null && boss.dialogueUI != null && boss.dialogueUI.root != null)
+        {
+            Selection.activeGameObject = boss.dialogueUI.root;
+            Debug.Log("[Ball] The boss already has an editable dialogue canvas - selected it.");
+            return;
+        }
+        var dm = MakeBossDialogue(boss);
+        Selection.activeGameObject = dm.root;
+        Debug.Log("[Ball] Boss dialogue canvas created. Select 'Dialogue Canvas' and edit it in the Scene view " +
+                  "(Rect tool T; double-click it in the Hierarchy and press F to frame it). It is hidden at runtime until the boss talks.");
+    }
+
+    static DialogueManager MakeBossDialogue(BossController boss)
+    {
+        var dm = BuildDialogueCanvas("Boss Dialogue", false, boss != null ? boss.transform : null,
+            boss != null ? boss.bossName : "THE HANDS", "Well, well... a little ball rolled into MY room.", GetFace());
+        if (boss != null)
+        {
+            boss.dialogueUI = dm;
+            EditorUtility.SetDirty(boss);
+        }
+        return dm;
+    }
+
+    // Same layout as the runtime builder in DialogueManager.BuildUI, saved in the scene instead.
+    static DialogueManager BuildDialogueCanvas(string objectName, bool isDefault, Transform parent,
+                                               string sampleName, string sampleText, Sprite samplePortrait = null)
+    {
+        const float portraitSize = 240f;
+
+        var host = new GameObject(objectName);
+        Undo.RegisterCreatedObjectUndo(host, "Create Dialogue Canvas");
+        if (parent != null) host.transform.SetParent(parent, false);
+        var dm = host.AddComponent<DialogueManager>();
+        dm.isDefaultInstance = isDefault;
+
+        var canvasGO = new GameObject("Dialogue Canvas", typeof(Canvas), typeof(CanvasScaler));
+        canvasGO.transform.SetParent(host.transform, false);
+        var canvas = canvasGO.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        var scaler = canvasGO.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        // white border + black inside
+        var border = UIBuilder.NewRect("Box", canvasGO.transform);
+        border.anchorMin = new Vector2(0.5f, 0f);
+        border.anchorMax = new Vector2(0.5f, 0f);
+        border.pivot = new Vector2(0.5f, 0f);
+        border.anchoredPosition = new Vector2(0f, 50f);
+        border.sizeDelta = new Vector2(1600f, 320f);
+        var borderImg = border.gameObject.AddComponent<Image>();
+        borderImg.color = Color.white;
+        borderImg.raycastTarget = false;
+
+        var inner = UIBuilder.NewRect("Inner", border);
+        UIBuilder.Stretch(inner);
+        inner.offsetMin = new Vector2(8f, 8f);
+        inner.offsetMax = new Vector2(-8f, -8f);
+        var innerImg = inner.gameObject.AddComponent<Image>();
+        innerImg.color = new Color(0f, 0f, 0f, 0.92f);
+        innerImg.raycastTarget = false;
+
+        var portrait = UIBuilder.MakeImage(inner, "Portrait", samplePortrait, new Vector2(0f, 0.5f),
+            new Vector2(40f + portraitSize * 0.5f, 0f), new Vector2(portraitSize, portraitSize));
+
+        var nameText = UIBuilder.MakeText(inner, "Name", sampleName, dm.nameSize, TextAnchor.UpperLeft,
+            new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
+        nameText.color = dm.nameColor;
+        var nameRt = nameText.rectTransform;
+        nameRt.anchorMin = new Vector2(0f, 1f);
+        nameRt.anchorMax = new Vector2(1f, 1f);
+        nameRt.pivot = new Vector2(0f, 1f);
+        nameRt.offsetMin = new Vector2(portraitSize + 80f, -80f);
+        nameRt.offsetMax = new Vector2(-40f, -20f);
+
+        var bodyText = UIBuilder.MakeText(inner, "Text", sampleText, dm.textSize, TextAnchor.UpperLeft,
+            new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        bodyText.verticalOverflow = VerticalWrapMode.Truncate;
+        bodyText.supportRichText = false;
+        var bodyRect = bodyText.rectTransform;
+        bodyRect.anchorMin = Vector2.zero;
+        bodyRect.anchorMax = Vector2.one;
+        bodyRect.offsetMin = new Vector2(portraitSize + 80f, 30f);
+        bodyRect.offsetMax = new Vector2(-50f, -90f);
+
+        var hintText = UIBuilder.MakeText(inner, "Hint", ">>", 44, TextAnchor.LowerRight,
+            new Vector2(1f, 0f), new Vector2(-40f, 20f), new Vector2(120f, 60f));
+        hintText.rectTransform.pivot = new Vector2(1f, 0f);
+
+        dm.root = canvasGO;
+        dm.nameText = nameText;
+        dm.bodyText = bodyText;
+        dm.hintText = hintText;
+        dm.portraitImage = portrait;
+        dm.bodyRect = bodyRect;
+        EditorUtility.SetDirty(dm);
+
+        EditorSceneManager.MarkSceneDirty(host.scene);
+        return dm;
+    }
+
     [MenuItem("Tools/Ball/Boss/Add Boss To Current Scene")]
     public static void AddBossToScene()
     {
@@ -248,6 +377,8 @@ public static class BallToolsSetup
         var trigger = tg.AddComponent<TriggerEvent2D>();
         trigger.triggerOnce = true;
         UnityEventTools.AddPersistentListener(trigger.onEnter, boss.BeginEncounter);
+
+        MakeBossDialogue(boss);   // editable dialogue canvas as a child of the boss
 
         EditorUtility.SetDirty(boss);
         return boss;
