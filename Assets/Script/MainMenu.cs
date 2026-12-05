@@ -32,13 +32,25 @@ public class MainMenu : MonoBehaviour
     [Tooltip("How many tiles fit across the screen")]
     public float tileCount = 4f;
 
-    [Header("Default UI (built automatically when empty)")]
-    public bool autoBuildUI = true;
+    [Header("Default UI")]
+    [Tooltip("OFF = nothing is generated while the game runs; the menu is exactly what is in the scene (build it once with Tools > Ball > Create Main Menu UI in Current Scene, then edit it)")]
+    public bool autoBuildUI = false;
     public Text titleText;
     public Button playButton;
     public Button quitButton;
     public Button settingsButton;
     public Text bestText;
+
+    // The scene first in Build Settings is the main menu (set by Tools > Ball > Create Main Menu UI in Current Scene)
+    public static string MenuSceneName(string fallback = "MainMenu")
+    {
+        if (SceneManager.sceneCountInBuildSettings > 0)
+        {
+            string path = SceneUtility.GetScenePathByBuildIndex(0);
+            if (!string.IsNullOrEmpty(path)) return System.IO.Path.GetFileNameWithoutExtension(path);
+        }
+        return fallback;
+    }
 
     private SettingsPanel settingsPanel;
     private static readonly Vector2 ButtonSize = new Vector2(520, 120);
@@ -57,32 +69,24 @@ public class MainMenu : MonoBehaviour
         RefreshBest();
     }
 
-    // The menu saved in the scene was built before the Settings button existed:
-    // add the button at runtime and re-space Play / Settings / Quit. (A freshly built menu already has it.)
+    // Uses the "Settings Button" in the scene. If there is none, one is added under Play.
+    // Your own button positions are never changed.
     private void EnsureSettingsButton()
     {
         if (settingsButton != null || playButton == null) return;
 
+        var existing = playButton.transform.parent.Find("Settings Button");
+        if (existing != null)
+        {
+            settingsButton = existing.GetComponent<Button>();
+            if (settingsButton != null) { settingsButton.onClick.AddListener(OnSettingsClicked); return; }
+        }
+
         var playRt = (RectTransform)playButton.transform;
         settingsButton = UIBuilder.MakeButton(playRt.parent, "Settings Button", "SETTINGS", playRt.anchorMin,
-            Vector2.zero, ButtonSize, SettingsColor);
+            Vector2.zero, playRt.sizeDelta, SettingsColor);
+        ((RectTransform)settingsButton.transform).anchoredPosition = playRt.anchoredPosition + new Vector2(0, -135);
         settingsButton.onClick.AddListener(OnSettingsClicked);
-        LayoutButtons();
-    }
-
-    private void LayoutButtons()
-    {
-        PlaceButton(playButton, 0, -20);
-        PlaceButton(settingsButton, 0, -155);
-        PlaceButton(quitButton, 0, -290);
-    }
-
-    private static void PlaceButton(Button b, float x, float y)
-    {
-        if (b == null) return;
-        var rt = (RectTransform)b.transform;
-        rt.sizeDelta = ButtonSize;
-        rt.anchoredPosition = new Vector2(x, y);
     }
 
     private void Update()
@@ -115,43 +119,40 @@ public class MainMenu : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         var root = canvasGO.transform;
 
-        // 1) Scrolling background
-        var bgRt = UIBuilder.NewRect("Scrolling Background", root);
+        // 1) Pure white background: a real object, select it to change colour / fade it out / delete it
+        var bgRt = UIBuilder.NewRect("White Background", root);
         UIBuilder.Stretch(bgRt);
-        var raw = bgRt.gameObject.AddComponent<RawImage>();
-        raw.texture = backgroundTexture != null ? backgroundTexture : ProceduralSprites.SeamlessTexture();
-        raw.raycastTarget = false;
-        var scroll = bgRt.gameObject.AddComponent<ScrollingBackground>();
-        scroll.scrollSpeed = scrollSpeed;
-        scroll.tilesAcross = tileCount;
+        var bg = bgRt.gameObject.AddComponent<Image>();
+        bg.color = Color.white;
+        bg.raycastTarget = false;
 
-        // 2) Dark overlay so the text is easy to read
-        var dimRt = UIBuilder.NewRect("Dim", root);
-        UIBuilder.Stretch(dimRt);
-        var dim = dimRt.gameObject.AddComponent<Image>();
-        dim.color = new Color(0f, 0f, 0f, 0.35f);
-        dim.raycastTarget = false;
-
-        // 3) Title
+        // 2) Title (dark thin-looking text on white, Portal style)
+        var ink = new Color(0.17f, 0.17f, 0.17f);
         var center = new Vector2(0.5f, 0.5f);
         titleText = UIBuilder.MakeText(root, "Title", gameTitle, 170, TextAnchor.MiddleCenter,
             center, new Vector2(0, 260), new Vector2(1600, 240));
-        titleText.color = new Color(0.95f, 0.15f, 0.15f);
+        titleText.color = ink;
         var sub = UIBuilder.MakeText(root, "Subtitle", subtitle, 54, TextAnchor.MiddleCenter,
             center, new Vector2(0, 120), new Vector2(1200, 80));
-        sub.color = new Color(1f, 0.9f, 0.85f);
+        sub.color = new Color(0.45f, 0.45f, 0.45f);
 
-        // 4) Buttons
-        playButton = UIBuilder.MakeButton(root, "Play Button", "PLAY", center,
-            new Vector2(0, -20), ButtonSize, new Color(0.2f, 0.65f, 0.3f, 1f));
-        settingsButton = UIBuilder.MakeButton(root, "Settings Button", "SETTINGS", center,
-            new Vector2(0, -155), ButtonSize, SettingsColor);
-        quitButton = UIBuilder.MakeButton(root, "Quit Button", "QUIT", center,
-            new Vector2(0, -290), ButtonSize, new Color(0.75f, 0.2f, 0.2f, 1f));
+        // 3) Buttons: light grey with dark text
+        var btnColor = new Color(0.93f, 0.93f, 0.93f, 1f);
+        playButton = UIBuilder.MakeButton(root, "Play Button", "PLAY", center, new Vector2(0, -20), ButtonSize, btnColor);
+        settingsButton = UIBuilder.MakeButton(root, "Settings Button", "SETTINGS", center, new Vector2(0, -155), ButtonSize, btnColor);
+        quitButton = UIBuilder.MakeButton(root, "Quit Button", "QUIT", center, new Vector2(0, -290), ButtonSize, btnColor);
 
-        // 5) Best record
+        // 4) Best record
         bestText = UIBuilder.MakeText(root, "Best Text", "", 46, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0f), new Vector2(0, 90), new Vector2(1400, 70));
+
+        // dark text everywhere, no black drop shadow
+        foreach (var t in root.GetComponentsInChildren<Text>(true))
+        {
+            if (t == titleText || t == sub) { RemoveShadow(t); continue; }
+            t.color = ink;
+            RemoveShadow(t);
+        }
 
         if (wireListeners)
         {
@@ -162,6 +163,13 @@ public class MainMenu : MonoBehaviour
 
         UIBuilder.EnsureEventSystem();
         RefreshBest();
+    }
+
+    private static void RemoveShadow(Text t)
+    {
+        var sh = t.GetComponent<Shadow>();
+        if (sh == null) return;
+        if (Application.isPlaying) Destroy(sh); else DestroyImmediate(sh);
     }
 
     // progress summary over all levels (empty until the first level is passed)

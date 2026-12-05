@@ -214,7 +214,7 @@ public class Gamemanager : MonoBehaviour
     public void GoToMenu()
     {
         Time.timeScale = 1f;
-        SceneManager.LoadScene(menuSceneName);
+        SceneManager.LoadScene(MainMenu.MenuSceneName(menuSceneName));
     }
 
     // Scene the Next Stage button loads: nextSceneName if it is set, otherwise the next level in LevelProgress

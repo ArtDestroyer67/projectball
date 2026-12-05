@@ -22,7 +22,15 @@ public static class BallMenuSetup
     [MenuItem("Tools/Ball/Create Main Menu UI in Current Scene")]
     public static void CreateMenuInCurrentScene()
     {
+        var existingMenu = Object.FindFirstObjectByType<MainMenu>();
+        if (existingMenu != null && existingMenu.transform.Find("Main Menu Canvas") != null &&
+            !EditorUtility.DisplayDialog("Main menu already here",
+                "This scene already has a Main Menu Canvas.\nCreating it again DELETES it (and every change you made to it).\n\nCreate it again?",
+                "Delete and recreate", "Cancel"))
+            return;
+
         var menu = BuildMenu();
+        MakeCurrentSceneTheMenu();
         Selection.activeGameObject = menu.gameObject;
         Debug.Log("[Ball] Main menu UI created. Press Ctrl+S to save the scene.");
     }
@@ -45,6 +53,18 @@ public static class BallMenuSetup
         PutFirstInBuildSettings(MenuScenePath);
     }
 
+    // The scene you built the menu in becomes the first scene of the game (scene 0 in Build Settings)
+    static void MakeCurrentSceneTheMenu()
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (string.IsNullOrEmpty(scene.path))
+        {
+            Debug.Log("[Ball] Save this scene (Ctrl+S) and run Tools > Ball > Create Main Menu UI in Current Scene again to make it the first scene, or add it to Build Settings at index 0 yourself.");
+            return;
+        }
+        PutFirstInBuildSettings(scene.path);
+    }
+
     static MainMenu BuildMenu()
     {
         var menu = Object.FindFirstObjectByType<MainMenu>();
@@ -53,9 +73,6 @@ public static class BallMenuSetup
             menu = new GameObject("MainMenu").AddComponent<MainMenu>();
             Undo.RegisterCreatedObjectUndo(menu.gameObject, "Create Main Menu");
         }
-
-        // saved texture asset (so the scene keeps the reference + wrap mode Repeat)
-        if (menu.backgroundTexture == null) menu.backgroundTexture = GetOrCreateSeamless();
 
         menu.BuildDefaultUI(false);
         UnityEventTools.AddPersistentListener(menu.playButton.onClick, menu.OnPlayClicked);
@@ -73,6 +90,16 @@ public static class BallMenuSetup
             cam.backgroundColor = Color.black;
             camGO.transform.position = new Vector3(0, 0, -10);
             Undo.RegisterCreatedObjectUndo(camGO, "Create Camera");
+        }
+
+        // pure white behind everything
+        var cam = Camera.main != null ? Camera.main : Object.FindFirstObjectByType<Camera>();
+        if (cam != null)
+        {
+            Undo.RecordObject(cam, "White camera");
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.white;
+            EditorUtility.SetDirty(cam);
         }
 
         EditorUtility.SetDirty(menu);
