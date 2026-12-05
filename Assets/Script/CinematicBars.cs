@@ -3,76 +3,52 @@ using UnityEngine.UI;
 
 public class CinematicBars : MonoBehaviour
 {
+    private const float BarHeight = 0.13f;
+
     private static CinematicBars instance;
-    private static CinematicBars Instance
-    {
-        get
-        {
-            if (instance == null) instance = FindFirstObjectByType<CinematicBars>();
-            if (instance == null) instance = new GameObject("CinematicBars").AddComponent<CinematicBars>();
-            return instance;
-        }
-    }
+    private RectTransform top, bottom;
+    private float t, target, speed = 1f;
 
     public static void Show(bool show, float duration = 0.8f)
     {
-        Instance.SetTarget(show ? 1f : 0f, duration);
+        if (instance == null) instance = new GameObject("CinematicBars").AddComponent<CinematicBars>();
+        instance.target = show ? 1f : 0f;
+        instance.speed = 1f / Mathf.Max(0.01f, duration);
     }
-
-    [Tooltip("Height of one bar as a fraction of the screen")]
-    public float barHeight = 0.13f;
-
-    private RectTransform top, bottom;
-    private float t, targetT, speed = 1f;
 
     private void Awake()
     {
-        if (instance == null) instance = this;
-        Build();
-        enabled = false;
-    }
-
-    private void OnDestroy() { if (instance == this) instance = null; }
-
-    private void SetTarget(float target, float duration)
-    {
-        if (top == null) Build();
-        targetT = target;
-        speed = 1f / Mathf.Max(0.01f, duration);
-        enabled = true;
-    }
-
-    private void Update()
-    {
-        t = Mathf.MoveTowards(t, targetT, speed * Time.unscaledDeltaTime);
-        float h = Mathf.SmoothStep(0f, barHeight, t);
-        top.anchorMin = new Vector2(0f, 1f - h);
-        bottom.anchorMax = new Vector2(1f, h);
-        if (Mathf.Approximately(t, targetT)) enabled = false;
-    }
-
-    private void Build()
-    {
-        if (top != null) return;
-        var canvasGO = new GameObject("Bars Canvas", typeof(Canvas), typeof(CanvasScaler));
+        var canvasGO = new GameObject("Bars Canvas", typeof(Canvas));
         canvasGO.transform.SetParent(transform, false);
         var canvas = canvasGO.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 90;
-
-        top = MakeBar("Top", canvasGO.transform);
-        top.anchorMin = new Vector2(0f, 1f);
-        top.anchorMax = Vector2.one;
-        bottom = MakeBar("Bottom", canvasGO.transform);
-        bottom.anchorMin = Vector2.zero;
-        bottom.anchorMax = new Vector2(1f, 0f);
+        top = MakeBar(canvasGO.transform, new Vector2(0f, 1f), Vector2.one);
+        bottom = MakeBar(canvasGO.transform, Vector2.zero, new Vector2(1f, 0f));
     }
 
-    private static RectTransform MakeBar(string name, Transform parent)
+    private void OnDestroy()
     {
-        var rt = UIBuilder.NewRect(name, parent);
+        if (instance == this) instance = null;
+    }
+
+    private void Update()
+    {
+        t = Mathf.MoveTowards(t, target, speed * Time.unscaledDeltaTime);
+        float h = Mathf.SmoothStep(0f, BarHeight, t);
+        top.anchorMin = new Vector2(0f, 1f - h);
+        bottom.anchorMax = new Vector2(1f, h);
+    }
+
+    private static RectTransform MakeBar(Transform parent, Vector2 min, Vector2 max)
+    {
+        var go = new GameObject("Bar", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = min;
+        rt.anchorMax = max;
         rt.offsetMin = rt.offsetMax = Vector2.zero;
-        var img = rt.gameObject.AddComponent<Image>();
+        var img = go.GetComponent<Image>();
         img.color = Color.black;
         img.raycastTarget = false;
         return rt;

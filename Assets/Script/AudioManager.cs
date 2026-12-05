@@ -196,7 +196,6 @@ public class AudioManager : MonoBehaviour
     private static string ThemeKey(string sceneName)
     {
         if (sceneName == "MainMenu" || sceneName == MainMenu.MenuSceneName("")) return "menu";
-        if (sceneName == "LevelSelect") return "select";
         if (FindFirstObjectByType<BossController>() != null) return "boss";
         return "default";
     }

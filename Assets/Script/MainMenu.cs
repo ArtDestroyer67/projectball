@@ -6,9 +6,7 @@ public class MainMenu : MonoBehaviour
 {
     [Header("Scenes")]
     public string levelSceneName = "Level1";
-    [Tooltip("Scene opened by Play. Empty (or not in Build Settings) = old behaviour: intro cutscene, then the level")]
-    public string levelSelectSceneName = "LevelSelect";
-    [Tooltip("Only used when there is no level select scene: cutscene shown when Play is pressed")]
+    [Tooltip("Cutscene shown when Play is pressed. Empty or not in Build Settings = go straight to the level")]
     public string introSceneName = "Intro";
 
     [Header("Scrolling background (use a SEAMLESS texture)")]
@@ -82,12 +80,6 @@ public class MainMenu : MonoBehaviour
     {
         Time.timeScale = 1f;
         AudioManager.Instance.PlayClick();
-
-        if (!string.IsNullOrEmpty(levelSelectSceneName) && Application.CanStreamedLevelBeLoaded(levelSelectSceneName))
-        {
-            SceneManager.LoadScene(levelSelectSceneName);
-            return;
-        }
 
         bool hasIntro = !string.IsNullOrEmpty(introSceneName) && Application.CanStreamedLevelBeLoaded(introSceneName);
         SceneManager.LoadScene(hasIntro ? introSceneName : levelSceneName);
