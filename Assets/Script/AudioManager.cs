@@ -220,6 +220,21 @@ public class AudioManager : MonoBehaviour
         if (bgmSource != null) bgmSource.Stop();
     }
 
+    public void StopAll()
+    {
+        if (source != null) source.Stop();
+        StopBgm();
+    }
+
+    public void PreviewBgm(AudioClip clip)
+    {
+        if (clip == null) return;
+        SetupSource();
+        bgmSource.clip = clip;
+        bgmSource.volume = 0f;
+        bgmSource.Play();
+    }
+
     public void PlayCoin()   { Play(coinClip   != null ? coinClip   : (genCoin   ??= BuildCoin()),   coinVolume); }
     public void PlayDamage() { Play(damageClip != null ? damageClip : (genDamage ??= BuildDamage()), damageVolume); }
     public void PlayKey()    { Play(keyClip    != null ? keyClip    : (genKey    ??= BuildKey()),    keyVolume); }
@@ -240,10 +255,15 @@ public class AudioManager : MonoBehaviour
         if (splatClips != null && splatClips.Length > 0) clip = splatClips[Random.Range(0, splatClips.Length)];
         else
         {
-            if (genSplat == null) genSplat = new[] { BuildSplat(101), BuildSplat(202), BuildSplat(303) };
-            clip = genSplat[Random.Range(0, genSplat.Length)];
+            var gen = GeneratedSplats();
+            clip = gen[Random.Range(0, gen.Length)];
         }
         Play(clip, splatVolume, 0.04f);
+    }
+
+    private AudioClip[] GeneratedSplats()
+    {
+        return genSplat ??= new[] { BuildSplat(101), BuildSplat(202), BuildSplat(303) };
     }
 
     public void PlayBossIntro()   { Play(Pick(bossIntroClip, ref genBossIntro, BuildBossIntro), bossVolume); }
@@ -255,6 +275,79 @@ public class AudioManager : MonoBehaviour
     public void PlayWin()   { Play(Pick(winClip, ref genWin, BuildWin), jingleVolume); }
     public void PlayLose()  { Play(Pick(loseClip, ref genLose, BuildLose), jingleVolume); }
     public void PlayClick() { Play(Pick(clickClip, ref genClick, BuildClick), uiVolume); }
+
+    public class SoundEntry
+    {
+        public string group;
+        public string name;
+        public AudioClip clip;
+        public bool custom;
+        public System.Action play;
+    }
+
+    // Every sound the game can make, in one place. SoundTester reads this list,
+    // so when you add a new sound to the game, add it here too.
+    public List<SoundEntry> GetAllSounds()
+    {
+        var list = new List<SoundEntry>();
+        void Add(string group, string name, bool custom, AudioClip clip, System.Action play)
+        {
+            list.Add(new SoundEntry { group = group, name = name, custom = custom, clip = clip, play = play });
+        }
+
+        Add("PLAYER", "coin", coinClip != null, coinClip != null ? coinClip : (genCoin ??= BuildCoin()), PlayCoin);
+        Add("PLAYER", "damage", damageClip != null, damageClip != null ? damageClip : (genDamage ??= BuildDamage()), PlayDamage);
+        Add("PLAYER", "key", keyClip != null, keyClip != null ? keyClip : (genKey ??= BuildKey()), PlayKey);
+        Add("PLAYER", "jump", jumpClip != null, Pick(jumpClip, ref genJump, BuildJump), PlayJump);
+        Add("PLAYER", "slam start", slamStartClip != null, Pick(slamStartClip, ref genSlamStart, BuildSlamStart), PlaySlamStart);
+        Add("PLAYER", "slam land", slamLandClip != null, Pick(slamLandClip, ref genSlamLand, BuildSlamLand), PlaySlamLand);
+        Add("PLAYER", "dash", dashClip != null, Pick(dashClip, ref genDash, BuildDash), () => PlayGrapple(true));
+        Add("PLAYER", "impulse", impulseClip != null, Pick(impulseClip, ref genImpulse, BuildImpulse), () => PlayGrapple(false));
+
+        Add("ENEMY / GORE", "hit", hitClip != null, Pick(hitClip, ref genHit, BuildHit), PlayHit);
+        if (splatClips != null && splatClips.Length > 0)
+        {
+            for (int i = 0; i < splatClips.Length; i++)
+            {
+                var c = splatClips[i];
+                if (c == null) continue;
+                Add("ENEMY / GORE", "splat " + (i + 1), true, c, () => Play(c, splatVolume));
+            }
+        }
+        else
+        {
+            var gen = GeneratedSplats();
+            for (int i = 0; i < gen.Length; i++)
+            {
+                var c = gen[i];
+                Add("ENEMY / GORE", "splat " + (i + 1), false, c, () => Play(c, splatVolume));
+            }
+        }
+
+        Add("BOSS", "boss intro", bossIntroClip != null, Pick(bossIntroClip, ref genBossIntro, BuildBossIntro), PlayBossIntro);
+        Add("BOSS", "boss warning", bossWarningClip != null, Pick(bossWarningClip, ref genBossWarning, BuildBossWarning), PlayBossWarning);
+        Add("BOSS", "boss shoot", bossShootClip != null, Pick(bossShootClip, ref genBossShoot, BuildBossShoot), PlayBossShoot);
+        Add("BOSS", "boss hit", bossHitClip != null, Pick(bossHitClip, ref genBossHit, BuildBossHit), PlayBossHit);
+        Add("BOSS", "explosion", explosionClip != null, Pick(explosionClip, ref genExplosion, BuildExplosion), PlayExplosion);
+
+        Add("GAME FLOW / UI", "win", winClip != null, Pick(winClip, ref genWin, BuildWin), PlayWin);
+        Add("GAME FLOW / UI", "lose", loseClip != null, Pick(loseClip, ref genLose, BuildLose), PlayLose);
+        Add("GAME FLOW / UI", "click", clickClip != null, Pick(clickClip, ref genClick, BuildClick), PlayClick);
+        Add("GAME FLOW / UI", "typing blip", false, BlipClip, () => Play(BlipClip, 0.35f));
+
+        foreach (var key in new[] { "default", "menu", "boss" })
+        {
+            var c = GetTheme(key);
+            Add("MUSIC", "bgm " + key + " (generated theme)", false, c, () => PreviewBgm(c));
+        }
+        foreach (var kv in sceneClips)
+        {
+            var c = kv.Value;
+            if (c == null) continue;
+            Add("MUSIC", "bgm scene: " + kv.Key, true, c, () => PreviewBgm(c));
+        }
+        return list;
+    }
 
     private static AudioClip Pick(AudioClip custom, ref AudioClip generated, System.Func<AudioClip> build)
     {
