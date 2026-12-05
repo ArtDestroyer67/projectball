@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -44,8 +45,10 @@ public class IntroCutscene : MonoBehaviour
     public CanvasGroup slideGroup;
     public CanvasGroup fadeGroup;
     public Image slideImage;
-    public Text storyText;
-    public Text hintText;
+    public TMP_Text storyText;
+    public TMP_Text hintText;
+    [Tooltip("Empty = TMP default font (Build Intro Canvas picks ChakraPetch if found)")]
+    public TMP_FontAsset font;
 
     private AudioSource sfx;
     private float startTime;
@@ -213,14 +216,17 @@ public class IntroCutscene : MonoBehaviour
         slideImage = UIBuilder.MakeImage(slideRt, "Picture", null, new Vector2(0.5f, 0.5f),
             new Vector2(0f, 130f), new Vector2(900f, 560f));
 
-        storyText = UIBuilder.MakeText(slideRt, "Story", "", 52, TextAnchor.UpperCenter,
-            new Vector2(0.5f, 0.5f), new Vector2(0f, -300f), new Vector2(1500f, 260f));
-        storyText.horizontalOverflow = HorizontalWrapMode.Wrap;
-        storyText.verticalOverflow = VerticalWrapMode.Truncate;
-        storyText.supportRichText = false;
+#if UNITY_EDITOR
+        if (font == null) font = UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/ChakraPetch-Regular SDF.asset");
+#endif
+        storyText = UIBuilder.MakeTMP(slideRt, "Story", "", 52, TextAlignmentOptions.Top,
+            new Vector2(0.5f, 0.5f), new Vector2(0f, -300f), new Vector2(1500f, 260f), font);
+        storyText.textWrappingMode = TextWrappingModes.Normal;
+        storyText.overflowMode = TextOverflowModes.Truncate;
+        storyText.richText = false;
 
-        hintText = UIBuilder.MakeText(root, "Skip Hint", skipHint, 32, TextAnchor.LowerRight,
-            new Vector2(1f, 0f), new Vector2(-40f, 30f), new Vector2(700f, 60f));
+        hintText = UIBuilder.MakeTMP(root, "Skip Hint", skipHint, 32, TextAlignmentOptions.BottomRight,
+            new Vector2(1f, 0f), new Vector2(-40f, 30f), new Vector2(700f, 60f), font);
         hintText.rectTransform.pivot = new Vector2(1f, 0f);
         hintText.color = new Color(1f, 1f, 1f, 0.45f);
 
