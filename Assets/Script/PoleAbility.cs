@@ -48,7 +48,7 @@ public class PoleAbility : MonoBehaviour
     private float currentDashSpeed;
     private float savedGravity;
     private float savedDrag;
-    private readonly HashSet<EnemyWander> hitEnemies = new HashSet<EnemyWander>();
+    private readonly HashSet<IDamageable> hitEnemies = new HashSet<IDamageable>();
 
     void Awake()
     {
@@ -262,7 +262,7 @@ public class PoleAbility : MonoBehaviour
         isDashing = true;
     }
 
-    bool HitEnemy(EnemyWander enemy)
+    bool HitEnemy(IDamageable enemy)
     {
         if (enemy == null || !hitEnemies.Add(enemy)) return false;
         enemy.TakeDamage(dashDamage);
@@ -274,13 +274,13 @@ public class PoleAbility : MonoBehaviour
         Collider2D body = GetComponent<Collider2D>();
         if (body == null) return false;
 
-        EnemyWander targetEnemy = target != null ? target.GetComponentInParent<EnemyWander>() : null;
+        IDamageable targetEnemy = target != null ? target.GetComponentInParent<IDamageable>() : null;
         bool hitTarget = false;
 
         Collider2D[] overlaps = Physics2D.OverlapCircleAll(body.bounds.center, body.bounds.extents.x);
         foreach (Collider2D other in overlaps)
         {
-            EnemyWander enemy = other.GetComponentInParent<EnemyWander>();
+            IDamageable enemy = other.GetComponentInParent<IDamageable>();
             if (enemy == null) continue;
 
             HitEnemy(enemy);
@@ -354,7 +354,7 @@ public class PoleAbility : MonoBehaviour
         }
 
         float distance = Vector2.Distance(rb.position, target.transform.position);
-        bool targetIsEnemy = isDashing && target.GetComponentInParent<EnemyWander>() != null;
+        bool targetIsEnemy = isDashing && target.GetComponentInParent<IDamageable>() != null;
         bool reachedPole = !targetIsEnemy && distance <= arriveRadius;
         bool timeIsUp = Time.time > timeLimit;
 
@@ -385,7 +385,7 @@ public class PoleAbility : MonoBehaviour
     {
         if (isDashing)
         {
-            EnemyWander enemy = collision.collider.GetComponentInParent<EnemyWander>();
+            IDamageable enemy = collision.collider.GetComponentInParent<IDamageable>();
             if (enemy != null)
             {
                 HitEnemy(enemy);

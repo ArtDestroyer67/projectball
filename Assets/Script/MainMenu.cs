@@ -13,6 +13,8 @@ public class MainMenu : MonoBehaviour
 
     [Header("Scenes")]
     public string levelSceneName = "Level01";
+    [Tooltip("Cutscene scene shown when Play is pressed. Empty (or not in Build Settings) = go straight to the level")]
+    public string introSceneName = "Intro";
 
     [Header("Texts")]
     public string gameTitle = "PROJECT BALL";
@@ -133,7 +135,8 @@ public class MainMenu : MonoBehaviour
     public void OnPlayClicked()
     {
         Time.timeScale = 1f;
-        SceneManager.LoadScene(levelSceneName);
+        bool hasIntro = !string.IsNullOrEmpty(introSceneName) && Application.CanStreamedLevelBeLoaded(introSceneName);
+        SceneManager.LoadScene(hasIntro ? introSceneName : levelSceneName);
     }
 
     public void OnQuitClicked()

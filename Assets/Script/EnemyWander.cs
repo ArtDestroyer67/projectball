@@ -3,7 +3,7 @@ using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(CollisionDamage))]
-public class EnemyWander : MonoBehaviour
+public class EnemyWander : MonoBehaviour, IDamageable
 {
     public float speed = 1.5f;
     public Vector2 wanderDistanceRandom = new Vector2(0,2);

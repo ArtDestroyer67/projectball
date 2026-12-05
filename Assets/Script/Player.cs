@@ -85,12 +85,16 @@ public class Player : MonoBehaviour
     private float slamStartTime;
     private float nextSlamTime;
 
+    // Dialogue / cutscenes set this to true to freeze the player's controls (movement, jump, slam, grapple)
+    public static bool InputLocked;
+
     private bool HurtActive { get { return Time.time < invincibleUntil; } }
     public bool IsInvincible { get { return HurtActive || (pole != null && pole.IsDashing) || (InvincibleWhileSlamming && slamming); } }
     public bool IsSlamming { get { return slamming; } }
 
     void Start()
     {
+        InputLocked = false;
         rb2d = GetComponent<Rigidbody2D>();
         // The physics body never rotates -> predictable movement.
         // Only the sprite (in a child object) rolls, see UpdateVisualRoll().
@@ -126,10 +130,11 @@ public class Player : MonoBehaviour
         }
 
         var gm = Gamemanager.instance;
-        if (gm != null && (gm.isPaused || gm.isEndGame))
+        if ((gm != null && (gm.isPaused || gm.isEndGame)) || InputLocked)
         {
             moveInput = 0f;
             jumpAble = false;
+            slamQueued = false;
             return;
         }
 
@@ -232,10 +237,10 @@ public class Player : MonoBehaviour
         rb2d.linearVelocity = Vector2.zero;
 
         // damage every enemy in the radius (once each)
-        var hit = new HashSet<EnemyWander>();
+        var hit = new HashSet<IDamageable>();
         foreach (var col in Physics2D.OverlapCircleAll(transform.position, SlamRadius))
         {
-            var enemy = col.GetComponentInParent<EnemyWander>();
+            var enemy = col.GetComponentInParent<IDamageable>();
             if (enemy != null) hit.Add(enemy);
         }
         foreach (var enemy in hit)

@@ -1,0 +1,251 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+[Serializable]
+public class DialogueLine
+{
+    public string speaker;
+    [TextArea(2, 5)] public string text;
+    [Tooltip("Optional face shown on the left of the box")]
+    public Sprite portrait;
+}
+
+// Simple dialogue box (typewriter text + optional portrait). The UI builds itself the first time it is needed,
+// so you do not have to put anything in the scene. Use DialogueTrigger or DialogueManager.Instance.Play(...).
+public class DialogueManager : MonoBehaviour
+{
+    private static DialogueManager instance;
+    public static DialogueManager Instance
+    {
+        get
+        {
+            if (instance == null) instance = FindFirstObjectByType<DialogueManager>();
+            if (instance == null) instance = new GameObject("DialogueManager").AddComponent<DialogueManager>();
+            return instance;
+        }
+    }
+
+    [Header("Typing")]
+    public float charsPerSecond = 45f;
+    [Tooltip("Optional blip sound played while typing")]
+    public AudioClip typeSound;
+
+    [Header("Look")]
+    public int textSize = 44;
+    public int nameSize = 40;
+    public Color nameColor = new Color(1f, 0.85f, 0.3f);
+
+    public bool IsPlaying { get; private set; }
+
+    private GameObject root;
+    private Text nameText, bodyText, hintText;
+    private Image portraitImage;
+    private RectTransform bodyRect;
+    private AudioSource audioSource;
+
+    private DialogueLine[] lines;
+    private int index;
+    private string fullText;
+    private float visible;
+    private int shownChars;
+    private float readyTime;
+    private float doneTimer;
+    private bool lockPlayer;
+    private float autoDelay;
+    private bool unlockWhenDone;
+    private Action onDone;
+
+    private const float PortraitSize = 240f;
+
+    private void Awake()
+    {
+        if (instance == null) instance = this;
+        BuildUI();
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this) instance = null;
+        if (IsPlaying && lockPlayer) Player.InputLocked = false;
+    }
+
+    // Returns false when a dialogue is already open.
+    public bool Play(DialogueLine[] newLines, bool lockPlayerWhileOpen = true, float autoAdvanceDelay = 0f,
+                     Action finished = null, bool unlockPlayerWhenDone = true)
+    {
+        if (IsPlaying || newLines == null || newLines.Length == 0) return false;
+        if (root == null) BuildUI();
+
+        lines = newLines;
+        index = 0;
+        lockPlayer = lockPlayerWhileOpen;
+        autoDelay = autoAdvanceDelay;
+        unlockWhenDone = unlockPlayerWhenDone;
+        onDone = finished;
+        IsPlaying = true;
+        readyTime = Time.unscaledTime + 0.2f;   // ignore the key press that may have started this
+
+        if (lockPlayer) Player.InputLocked = true;
+        root.SetActive(true);
+        ShowLine();
+        return true;
+    }
+
+    // For coroutines:  yield return DialogueManager.Instance.WaitUntilClosed();
+    public IEnumerator WaitUntilClosed()
+    {
+        while (IsPlaying) yield return null;
+    }
+
+    private void ShowLine()
+    {
+        var line = lines[index];
+        fullText = line.text ?? "";
+        visible = 0f;
+        shownChars = 0;
+        doneTimer = 0f;
+        bodyText.text = "";
+
+        nameText.text = line.speaker ?? "";
+        bool hasPortrait = line.portrait != null;
+        portraitImage.gameObject.SetActive(hasPortrait);
+        portraitImage.sprite = line.portrait;
+        bodyRect.offsetMin = new Vector2(hasPortrait ? PortraitSize + 80f : 50f, 30f);
+
+        hintText.text = autoDelay > 0f ? "" : ">>";
+    }
+
+    private void Update()
+    {
+        if (!IsPlaying) return;
+
+        // typewriter
+        bool typing = shownChars < fullText.Length;
+        if (typing)
+        {
+            visible += charsPerSecond * Time.unscaledDeltaTime;
+            int count = Mathf.Min(fullText.Length, (int)visible);
+            if (count != shownChars)
+            {
+                shownChars = count;
+                bodyText.text = fullText.Substring(0, count);
+                if (typeSound != null && count % 2 == 0) audioSource.PlayOneShot(typeSound, 0.5f);
+            }
+        }
+        else if (autoDelay > 0f)
+        {
+            doneTimer += Time.unscaledDeltaTime;
+            if (doneTimer >= autoDelay) { NextLine(); return; }
+        }
+
+        // blinking ">>" hint when the line is complete
+        hintText.enabled = !typing && autoDelay <= 0f && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.5f;
+
+        if (Time.unscaledTime < readyTime) return;
+
+        // Space also advances only when the player is frozen (otherwise it would make the player jump)
+        bool advance = GameInput.ConfirmPressed() || (lockPlayer && GameInput.JumpPressed());
+        if (!advance) return;
+
+        if (typing)
+        {
+            shownChars = fullText.Length;       // first press = show the whole line
+            bodyText.text = fullText;
+        }
+        else NextLine();
+    }
+
+    private void NextLine()
+    {
+        index++;
+        if (index < lines.Length) { ShowLine(); return; }
+        Close();
+    }
+
+    private void Close()
+    {
+        IsPlaying = false;
+        root.SetActive(false);
+        var callback = onDone;
+        onDone = null;
+        if (lockPlayer && unlockWhenDone) StartCoroutine(UnlockNextFrame());
+        if (callback != null) callback();
+    }
+
+    // wait one frame so the key that closed the dialogue is not also read as a jump
+    private IEnumerator UnlockNextFrame()
+    {
+        yield return null;
+        if (!IsPlaying) Player.InputLocked = false;
+    }
+
+    // ---------------------------------------------------------------- UI
+    private void BuildUI()
+    {
+        if (root != null) return;
+        audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+
+        var canvasGO = new GameObject("Dialogue Canvas", typeof(Canvas), typeof(CanvasScaler));
+        canvasGO.transform.SetParent(transform, false);
+        var canvas = canvasGO.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        var scaler = canvasGO.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
+        root = canvasGO;
+
+        // white border + black inside (Undertale-like box)
+        var border = UIBuilder.NewRect("Box", canvasGO.transform);
+        border.anchorMin = new Vector2(0.5f, 0f);
+        border.anchorMax = new Vector2(0.5f, 0f);
+        border.pivot = new Vector2(0.5f, 0f);
+        border.anchoredPosition = new Vector2(0f, 50f);
+        border.sizeDelta = new Vector2(1600f, 320f);
+        var borderImg = border.gameObject.AddComponent<Image>();
+        borderImg.color = Color.white;
+        borderImg.raycastTarget = false;
+
+        var inner = UIBuilder.NewRect("Inner", border);
+        UIBuilder.Stretch(inner);
+        inner.offsetMin = new Vector2(8f, 8f);
+        inner.offsetMax = new Vector2(-8f, -8f);
+        var innerImg = inner.gameObject.AddComponent<Image>();
+        innerImg.color = new Color(0f, 0f, 0f, 0.92f);
+        innerImg.raycastTarget = false;
+
+        portraitImage = UIBuilder.MakeImage(inner, "Portrait", null, new Vector2(0f, 0.5f),
+            new Vector2(40f + PortraitSize * 0.5f, 0f), new Vector2(PortraitSize, PortraitSize));
+
+        nameText = UIBuilder.MakeText(inner, "Name", "", nameSize, TextAnchor.UpperLeft,
+            new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
+        nameText.color = nameColor;
+        var nameRt = nameText.rectTransform;
+        nameRt.anchorMin = new Vector2(0f, 1f);
+        nameRt.anchorMax = new Vector2(1f, 1f);
+        nameRt.pivot = new Vector2(0f, 1f);
+        nameRt.offsetMin = new Vector2(PortraitSize + 80f, -80f);
+        nameRt.offsetMax = new Vector2(-40f, -20f);
+
+        bodyText = UIBuilder.MakeText(inner, "Text", "", textSize, TextAnchor.UpperLeft,
+            new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        bodyText.verticalOverflow = VerticalWrapMode.Truncate;
+        bodyText.supportRichText = false;
+        bodyRect = bodyText.rectTransform;
+        bodyRect.anchorMin = Vector2.zero;
+        bodyRect.anchorMax = Vector2.one;
+        bodyRect.offsetMin = new Vector2(50f, 30f);
+        bodyRect.offsetMax = new Vector2(-50f, -90f);
+
+        hintText = UIBuilder.MakeText(inner, "Hint", ">>", 44, TextAnchor.LowerRight,
+            new Vector2(1f, 0f), new Vector2(-40f, 20f), new Vector2(120f, 60f));
+        hintText.rectTransform.pivot = new Vector2(1f, 0f);
+
+        root.SetActive(false);
+    }
+}
