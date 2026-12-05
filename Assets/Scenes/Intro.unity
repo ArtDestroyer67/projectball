@@ -240,7 +240,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf9f565c1f184e71a03f064ffae1580a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  nextSceneName: Level01
+  nextSceneName: Level1
   slides:
   - image: {fileID: 0}
     text: Long ago, the Hollow Kingdom was a quiet place.

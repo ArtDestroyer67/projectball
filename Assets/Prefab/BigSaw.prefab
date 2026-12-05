@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 789005247199153743}
   - component: {fileID: 637817337289710095}
   - component: {fileID: 4520673030752834117}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BigSaw
   m_TagString: Untagged
   m_Icon: {fileID: 0}

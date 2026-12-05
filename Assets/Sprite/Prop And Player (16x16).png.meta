@@ -440,7 +440,51 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
+      name: Prop And Player (16x16)_14
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0450940725195e942baa378441ac91da
+      internalID: -1462561266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
       name: Prop And Player (16x16)_13
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 0
+        width: 39
+        height: 80
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c7d9486235140734bb7c2e9d6541f284
+      internalID: 1236893540
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Prop And Player (16x16)_15
       rect:
         serializedVersion: 2
         x: 112
@@ -455,20 +499,64 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 38c9a24d30634cb449e453e086daad6e
-      internalID: 1236893540
+      spriteID: 553c87fcbe2df1f4dafef1bc93f1f16a
+      internalID: -1685687125
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Prop And Player (16x16)_14
+      name: Prop And Player (16x16)_16
       rect:
         serializedVersion: 2
-        x: 80
-        y: 112
-        width: 16
-        height: 16
+        x: 82
+        y: 98
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 03e1868da2b5cea41b9bf8ed8c627eb9
+      internalID: 147596664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Prop And Player (16x16)_19
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 97
+        width: 32
+        height: 31
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 36217887e13122a42b916d724cb204fb
+      internalID: -782351423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Prop And Player (16x16)_20
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 17
+        width: 30
+        height: 30
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -477,8 +565,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 0450940725195e942baa378441ac91da
-      internalID: -1462561266
+      spriteID: 0cbcd54d8c8361543928e7c98903b409
+      internalID: 1063888885
       vertices: []
       indices: 
       edges: []

@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 777060479246660450}
   - component: {fileID: 2701430767141457529}
   - component: {fileID: -1346909096100123910}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Spike
   m_TagString: Untagged
   m_Icon: {fileID: 0}

@@ -403,18 +403,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e11cca05205527440a1c96d7690802d8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
-  Speed: 4
-  TurnBoost: 4
-  MaxGroundSpeed: 6
-  JumpForce: 6
+  MoveSpeed: 10
+  RollVisual: 1
+  RollMultiplier: 1
+  MaxSpinSpeed: 900
+  JumpForce: 7
   CoyoteTime: 0.1
   JumpCooldown: 0.2
-  AirMoveForce: 8
-  MaxAirSpeed: 5
+  AirForce: 16
+  AirBrakeMultiplier: 2.5
+  MaxAirSpeed: 8
+  ParentToMovingPlatforms: 1
+  SlamSpeed: 24
+  SlamRadius: 3
+  SlamDamage: 2
+  SlamCooldown: 0.3
+  InvincibleWhileSlamming: 0
+  SlamShakeDuration: 0.25
+  SlamShakeMagnitude: 0.2
+  SlamVFXIndex: 1
+  SlamRingColor: {r: 1, g: 0.6, b: 0.2, a: 0.9}
   InvincibleTime: 2
   HurtAlpha: 0.5
   BounceForce: 4
   BounceUp: 3
+  HurtControlLock: 0.35
+  HurtBounciness: 0.5
   spriteRenderer: {fileID: 8800765110771337720}
 --- !u!114 &7812520743062255132
 MonoBehaviour:
@@ -432,13 +446,17 @@ MonoBehaviour:
   dashface: {fileID: 1339877721819946810}
   blockMask:
     serializedVersion: 2
-    m_Bits: 63
+    m_Bits: 191
+  idleAlpha: 0.7
   blockedColor: {r: 1, g: 0.2, b: 0.2, a: 0.8}
   trail: {fileID: 8805973996988611154}
   hoverRadius: 2
   arriveRadius: 0.45
   dashSpeed: 22
   dashDamage: 1
+  enemyHitBounceSpeed: 8
+  enemyHitBounceUp: 4
+  enemyHitBounceLock: 0.35
   launchSpeed: 12
   minFlightTime: 0.3
   maxFlightTime: 1.2
