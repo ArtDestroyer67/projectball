@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Hitbox for pure-text pop-ups (no pause, no textbox, player keeps moving).
+// Hitbox for pure-text pop-ups (no pause, no textbox, player keeps moving). Text fades in and is typed letter by letter.
 //   Mode = Show : player walks in  -> the text appears and STAYS
 //   Mode = Hide : player walks in  -> the text fades away
 // Put a Show hitbox where the hint should start and a Hide hitbox further ahead.
@@ -14,17 +14,22 @@ public class TextPopupTrigger : MonoBehaviour
     public Mode mode = Mode.Show;
 
     [Header("Text (Show)")]
-    [TextArea(2, 5)] public string message = "Press SPACE to jump!";
+    [TextArea(2, 5)] public string message = "Welcome! Use A / D to move and SPACE to jump.\nPress CTRL in the air to slam the ground!";
     public PopupPosition position = PopupPosition.Bottom;
     [Tooltip("Extra offset from the position above (pixels on a 1920x1080 screen)")]
     public Vector2 offset;
     public int textSize = 56;
     public Color textColor = Color.white;
+    [Tooltip("Letters appear one by one")]
+    public bool typewriter = true;
+    [Tooltip("Typing speed (letters per second)")]
+    public float charsPerSecond = 35f;
 
     [Header("Popup id")]
     [Tooltip("Show: name of this text (same id = replaces the old text).  Hide: which text to hide. Empty on Hide = hide ALL texts")]
     public string popupId = "";
-    public float fadeTime = 0.25f;
+    [Tooltip("Seconds the text takes to fade in / fade out")]
+    public float fadeTime = 0.35f;
 
     [Header("Trigger")]
     public string requiredTag = "Player";
@@ -50,7 +55,7 @@ public class TextPopupTrigger : MonoBehaviour
 
     public void Show()
     {
-        TextPopupManager.Instance.Show(popupId, message, position, offset, textSize, textColor, fadeTime);
+        TextPopupManager.Instance.Show(popupId, message, position, offset, textSize, textColor, fadeTime, typewriter, charsPerSecond);
     }
 
     public void Hide()

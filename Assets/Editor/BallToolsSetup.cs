@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 
 // Editor shortcuts (menu: Tools > Ball):
 //   Tutorial > Create Sensor Door        door that moves when the player is near
-//   Tutorial > Create Dialogue Hitbox    hitbox that shows a dialogue (UnityEvent based)
+//   Tutorial > Create Box Dialogue Hitbox   old dialogue box (locks the player, press to continue)
 //   Tutorial > Create Text Popup Hitbox (Show / Hide)   pure-text hint that stays until a Hide hitbox is touched
 //   Create Intro Cutscene Scene          scene "Intro" (MainMenu Play loads it)
 //   Boss > Create Boss Test Scene        ready-to-play arena "BossTest"
@@ -44,7 +44,7 @@ public static class BallToolsSetup
         Debug.Log("[Ball] Sensor Door created. Yellow circle = sensor radius, cyan line = position 1 -> 2 (select it to see).");
     }
 
-    [MenuItem("Tools/Ball/Tutorial/Create Dialogue Hitbox")]
+    [MenuItem("Tools/Ball/Tutorial/Create Box Dialogue Hitbox (old, locks player)")]
     public static void CreateDialogueHitbox()
     {
         var go = new GameObject("Dialogue Hitbox");
@@ -86,7 +86,7 @@ public static class BallToolsSetup
 
         var popup = go.AddComponent<TextPopupTrigger>();
         popup.mode = TextPopupTrigger.Mode.Show;
-        popup.message = "Press SPACE to jump!";
+        // default tutorial text comes from TextPopupTrigger (typewriter + fade)
 
         Selection.activeGameObject = go;
         Debug.Log("[Ball] Text Popup (Show) created. Edit the message in TextPopupTrigger. Place a Text Popup (Hide) hitbox ahead to remove it.");

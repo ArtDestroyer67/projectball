@@ -82,7 +82,8 @@ public class UIManager : MonoBehaviour
     private readonly bool[] starRevealed = new bool[3];
     private float endTimer;
 
-    private static readonly Color StarOn = new Color(1f, 0.82f, 0.15f, 1f);
+    private static readonly Color StarOn = Color.white;   // earned star
+    private static readonly Color RecordColor = new Color(1f, 0.82f, 0.15f, 1f);   // "new record" time highlight
     private static readonly Color StarOff = new Color(0.28f, 0.28f, 0.3f, 0.9f);
     private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
 
@@ -329,7 +330,7 @@ public class UIManager : MonoBehaviour
             if (gm.isWin && best >= 0f) t += "      Best  " + Gamemanager.FormatTime(best);
             if (gm.isWin && gm.NewRecord) t += "   NEW RECORD!";
             timeResult.Set(t);
-            timeResult.SetColor((gm.isWin && gm.NewRecord) ? StarOn : Color.white);
+            timeResult.SetColor((gm.isWin && gm.NewRecord) ? RecordColor : Color.white);
         }
     }
 
