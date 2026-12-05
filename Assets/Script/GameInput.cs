@@ -32,4 +32,15 @@ public static class GameInput
         return false;
 #endif
     }
+
+    public static bool EscapePressed()
+    {
+#if ENABLE_LEGACY_INPUT_MANAGER
+        return Input.GetKeyDown(KeyCode.Escape);
+#elif ENABLE_INPUT_SYSTEM
+        return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+#else
+        return false;
+#endif
+    }
 }

@@ -37,8 +37,23 @@ public class IntroCutscene : MonoBehaviour
     [Tooltip("ON: fade only when the picture changes. Same picture (or empty) as the previous slide = no fade, only the text changes.")]
     public bool fadeOnlyWithSprite = true;
 
+    [Header("Text box")]
+    [Tooltip("Text is laid out like a document: justified, word-wrapped, and shrunk to fit inside the Story box.")]
+    public bool fitTextToBox = true;
+    public float minFontSize = 24f;
+    public float maxFontSize = 52f;
+    public Vector4 textMargin = new Vector4(30f, 20f, 30f, 20f);   // left, top, right, bottom
+
+    [Header("Advance (dialogue style)")]
+    [Tooltip("Press Space: 1st press finishes the typing, 2nd press goes to the next slide.")]
+    public bool pressToAdvance = true;
+    [Tooltip("ON: after the text is done, also continue by itself after the slide's Hold Time. OFF: only advance when the player presses.")]
+    public bool autoAdvance = true;
+    [Tooltip("Escape skips the whole intro")]
+    public bool escapeSkipsAll = true;
+
     [Header("Texts")]
-    public string skipHint = "PRESS SPACE TO SKIP";
+    public string skipHint = "SPACE: NEXT";
 
     [Header("Canvas (lives in the scene, move / resize / restyle freely)")]
     [Tooltip("Right-click this component > 'Build Intro Canvas In Scene' to create these. If empty, a fallback canvas is spawned in code at runtime.")]
@@ -81,18 +96,35 @@ public class IntroCutscene : MonoBehaviour
                 "Right-click the component > 'Build Intro Canvas In Scene' to make it editable.");
             BuildCanvas();
         }
+        ApplyTextBox();
         slideGroup.alpha = 0f;   // scene copy may be left visible for editing
         fadeGroup.alpha = 1f;
         startTime = Time.unscaledTime;
         runRoutine = StartCoroutine(Run());
     }
 
+    private bool advanceRequested;   // set by Update, consumed by Run
+
     private void Update()
     {
         if (leaving || Time.unscaledTime - startTime < skipLockTime) return;
-        if (!GameInput.JumpPressed()) return;
-        if (runRoutine != null) StopCoroutine(runRoutine);   // stop the story, then fade out
-        StartCoroutine(Leave());
+
+        if (escapeSkipsAll && GameInput.EscapePressed())
+        {
+            if (runRoutine != null) StopCoroutine(runRoutine);
+            StartCoroutine(Leave());
+            return;
+        }
+        if (GameInput.JumpPressed() || GameInput.ConfirmPressed()) advanceRequested = true;   // Space / Enter / E / click, like dialogue
+    }
+
+    // true once per press
+    private bool ConsumeAdvance()
+    {
+        if (!pressToAdvance) { advanceRequested = false; return false; }
+        bool r = advanceRequested;
+        advanceRequested = false;
+        return r;
     }
 
     private IEnumerator Run()
@@ -113,27 +145,46 @@ public class IntroCutscene : MonoBehaviour
             onScreen = pic;
             storyText.text = "";
 
+            string full = slide.text ?? "";
+            // lay out the FULL text first (size + line breaks), then reveal letter by letter,
+            // so words never jump to the next line while typing
+            storyText.text = full;
+            storyText.ForceMeshUpdate();
+            storyText.maxVisibleCharacters = 0;
+
             bool fadeIn = !fadeOnlyWithSprite || picChanges;
             if (fadeIn) yield return Fade(slideGroup, slideGroup.alpha, 1f, fadeTime);
             else slideGroup.alpha = 1f;
 
-            string full = slide.text ?? "";
             float visible = 0f;
             int shown = 0;
-            while (shown < full.Length)
+            int total = storyText.textInfo.characterCount;
+            advanceRequested = false;
+            while (shown < total)
             {
+                if (ConsumeAdvance()) break;   // 1st press: show the whole text now
                 visible += charsPerSecond * Time.unscaledDeltaTime;
-                int count = Mathf.Min(full.Length, (int)visible);
+                int count = Mathf.Min(total, (int)visible);
                 if (count != shown)
                 {
                     shown = count;
-                    storyText.text = full.Substring(0, count);
+                    storyText.maxVisibleCharacters = count;
                     if (typeSound != null && count % 2 == 0) sfx.PlayOneShot(typeSound, 0.5f);
                 }
                 yield return null;
             }
+            storyText.maxVisibleCharacters = 99999;   // everything visible
 
-            yield return new WaitForSecondsRealtime(slide.holdTime);
+            // wait: 2nd press = next slide (optionally also auto-continue after holdTime)
+            advanceRequested = false;
+            float waited = 0f;
+            while (!ConsumeAdvance())
+            {
+                if ((autoAdvance || !pressToAdvance) && waited >= slide.holdTime) break;
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            advanceRequested = false;
             Sprite nextPic = next == null ? onScreen : (next.image != null ? next.image : onScreen);
             bool fadeOut = !fadeOnlyWithSprite || (next != null && nextPic != onScreen);
             if (fadeOut) yield return Fade(slideGroup, 1f, 0f, fadeTime);
@@ -166,6 +217,19 @@ public class IntroCutscene : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- UI
+    private void ApplyTextBox()
+    {
+        if (!fitTextToBox || storyText == null) return;
+        storyText.alignment = TextAlignmentOptions.TopJustified;
+        storyText.textWrappingMode = TextWrappingModes.Normal;
+        storyText.overflowMode = TextOverflowModes.Truncate;
+        storyText.enableAutoSizing = true;
+        storyText.fontSizeMin = minFontSize;
+        storyText.fontSizeMax = maxFontSize;
+        storyText.margin = textMargin;
+        storyText.maxVisibleCharacters = 99999;
+    }
+
     private bool HasCanvas() { return slideGroup && fadeGroup && slideImage && storyText; }
 
     private void SetupAudio()
