@@ -189,8 +189,8 @@ public class MainMenu : MonoBehaviour
         if (bestText == null) return;
         int cleared = LevelProgress.ClearedCount();
         if (cleared == 0) { bestText.text = ""; return; }
-        bestText.text = "CLEARED   " + cleared + " / " + LevelProgress.Count
-                        + "      STARS   " + LevelProgress.TotalStars() + " / " + (LevelProgress.Count * 3);
+        bestText.text = "ชนะแล้ว   " + cleared + " / " + LevelProgress.Count
+                        + "      ดาว   " + LevelProgress.TotalStars() + " / " + (LevelProgress.Count * 3);
     }
 
     // ---- hook to Button.onClick ----
