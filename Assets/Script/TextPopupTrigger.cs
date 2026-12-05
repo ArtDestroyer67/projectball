@@ -49,12 +49,16 @@ public class TextPopupTrigger : MonoBehaviour
 
     public void Show()
     {
-        TextPopupManager.Instance.Show(popupId, message, position, offset, textSize, textColor, fadeTime, typewriter, charsPerSecond);
+        var manager = TextPopupManager.Instance;
+        if (manager == null) return;
+        manager.Show(popupId, message, position, offset, textSize, textColor, fadeTime, typewriter, charsPerSecond);
     }
 
     public void Hide()
     {
-        TextPopupManager.Instance.Hide(popupId, fadeTime);
+        var manager = TextPopupManager.Instance;
+        if (manager == null) return;
+        manager.Hide(popupId, fadeTime);
     }
 
     public void ResetTrigger() { used = false; }

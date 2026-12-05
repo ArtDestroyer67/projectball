@@ -12,7 +12,6 @@ public class TextPopupManager : MonoBehaviour
         get
         {
             if (instance == null) instance = FindFirstObjectByType<TextPopupManager>();
-            if (instance == null) instance = new GameObject("TextPopupManager").AddComponent<TextPopupManager>();
             return instance;
         }
     }
@@ -32,13 +31,29 @@ public class TextPopupManager : MonoBehaviour
         public int shown = -1;
     }
 
+    [System.Serializable]
+    public class Slot
+    {
+        public string id = DefaultId;
+        public Text text;
+    }
+
+    public List<Slot> slots = new List<Slot>();
+
     private readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>();
-    private Transform canvasRoot;
 
     private void Awake()
     {
         if (instance == null) instance = this;
-        BuildCanvas();
+        foreach (var slot in slots)
+        {
+            if (slot.text == null) continue;
+            var group = slot.text.GetComponent<CanvasGroup>();
+            if (group == null) continue;
+            group.alpha = 0f;
+            slot.text.gameObject.SetActive(false);
+            entries[slot.id] = new Entry { text = slot.text, group = group };
+        }
     }
 
     private void OnDestroy()
@@ -51,8 +66,6 @@ public class TextPopupManager : MonoBehaviour
                      bool typewriter = true, float charsPerSecond = 35f)
     {
         if (string.IsNullOrEmpty(id)) id = DefaultId;
-        if (canvasRoot == null) BuildCanvas();
-
         Vector2 anchor, basePos;
         switch (position)
         {
@@ -64,19 +77,8 @@ public class TextPopupManager : MonoBehaviour
         Entry e;
         if (!entries.TryGetValue(id, out e) || e.text == null)
         {
-            var t = UIBuilder.MakeText(canvasRoot, "Popup " + id, message, size, TextAnchor.MiddleCenter,
-                anchor, basePos + offset, new Vector2(1600f, 300f));
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.supportRichText = true;
-            var outline = t.gameObject.AddComponent<Outline>();
-            outline.effectColor = Color.black;
-            outline.effectDistance = new Vector2(3f, -3f);
-
-            e = new Entry { text = t, group = t.gameObject.AddComponent<CanvasGroup>() };
-            e.group.alpha = 0f;
-            e.group.blocksRaycasts = false;
-            e.group.interactable = false;
-            entries[id] = e;
+            Debug.LogWarning("TextPopupManager: no text object for id '" + id + "'. Run Tools > Text Popup > Build Popup Texts In Open Scene.");
+            return;
         }
 
         var rt = e.text.rectTransform;
@@ -144,20 +146,5 @@ public class TextPopupManager : MonoBehaviour
             if (e.target <= 0f && e.group.alpha <= 0f && e.text.gameObject.activeSelf)
                 e.text.gameObject.SetActive(false);
         }
-    }
-
-    private void BuildCanvas()
-    {
-        if (canvasRoot != null) return;
-        var canvasGO = new GameObject("Text Popup Canvas", typeof(Canvas), typeof(CanvasScaler));
-        canvasGO.transform.SetParent(transform, false);
-        var canvas = canvasGO.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 90;
-        var scaler = canvasGO.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
-        canvasRoot = canvasGO.transform;
     }
 }
