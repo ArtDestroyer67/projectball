@@ -10,6 +10,7 @@ using UnityEngine.SceneManagement;
 // Editor shortcuts (menu: Tools > Ball):
 //   Tutorial > Create Sensor Door        door that moves when the player is near
 //   Tutorial > Create Dialogue Hitbox    hitbox that shows a dialogue (UnityEvent based)
+//   Tutorial > Create Text Popup Hitbox (Show / Hide)   pure-text hint that stays until a Hide hitbox is touched
 //   Create Intro Cutscene Scene          scene "Intro" (MainMenu Play loads it)
 //   Boss > Create Boss Test Scene        ready-to-play arena "BossTest"
 //   Boss > Add Boss To Current Scene     boss + two hands + middle trigger in the open scene
@@ -69,6 +70,44 @@ public static class BallToolsSetup
 
         Selection.activeGameObject = go;
         Debug.Log("[Ball] Dialogue Hitbox created. Edit the lines in DialogueTrigger. Other events can be added to On Enter / On Exit.");
+    }
+
+    // Text popup: pure text, no pause, stays until a "Hide" hitbox is touched
+    [MenuItem("Tools/Ball/Tutorial/Create Text Popup Hitbox (Show)")]
+    public static void CreateTextPopupShow()
+    {
+        var go = new GameObject("Text Popup (Show)");
+        Undo.RegisterCreatedObjectUndo(go, "Create Text Popup Hitbox");
+        go.transform.position = SpawnPoint();
+
+        var box = go.AddComponent<BoxCollider2D>();
+        box.size = new Vector2(3f, 3f);
+        box.isTrigger = true;
+
+        var popup = go.AddComponent<TextPopupTrigger>();
+        popup.mode = TextPopupTrigger.Mode.Show;
+        popup.message = "Press SPACE to jump!";
+
+        Selection.activeGameObject = go;
+        Debug.Log("[Ball] Text Popup (Show) created. Edit the message in TextPopupTrigger. Place a Text Popup (Hide) hitbox ahead to remove it.");
+    }
+
+    [MenuItem("Tools/Ball/Tutorial/Create Text Popup Hitbox (Hide)")]
+    public static void CreateTextPopupHide()
+    {
+        var go = new GameObject("Text Popup (Hide)");
+        Undo.RegisterCreatedObjectUndo(go, "Create Text Hide Hitbox");
+        go.transform.position = SpawnPoint();
+
+        var box = go.AddComponent<BoxCollider2D>();
+        box.size = new Vector2(1f, 6f);
+        box.isTrigger = true;
+
+        var popup = go.AddComponent<TextPopupTrigger>();
+        popup.mode = TextPopupTrigger.Mode.Hide;   // empty Popup Id = hides every text
+
+        Selection.activeGameObject = go;
+        Debug.Log("[Ball] Text Popup (Hide) created. Empty Popup Id hides all texts; type an id to hide only that one.");
     }
 
     // ================================================================ Intro scene
