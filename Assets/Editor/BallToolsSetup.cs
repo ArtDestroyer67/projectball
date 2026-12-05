@@ -124,10 +124,21 @@ public static class BallToolsSetup
         var cut = new GameObject("Intro Cutscene").AddComponent<IntroCutscene>();
         cut.slides = IntroCutscene.DefaultSlides();
         cut.nextSceneName = "Level01";
+        cut.BuildCanvasInScene();   // canvas is real scene objects, not spawned in code
 
         EditorSceneManager.SaveScene(scene, IntroScenePath);
         AddToBuildSettings(IntroScenePath);
         Debug.Log("[Ball] Intro scene saved. MainMenu > Play now shows it first. Edit the slides on 'Intro Cutscene'.");
+    }
+
+    [MenuItem("Tools/Ball/Build Intro Canvas In Open Scene")]
+    public static void BuildIntroCanvasInOpenScene()
+    {
+        var cut = Object.FindFirstObjectByType<IntroCutscene>();
+        if (cut == null) { Debug.LogWarning("[Ball] No IntroCutscene in the open scene. Open Assets/Scenes/Intro.unity first."); return; }
+        cut.BuildCanvasInScene();
+        EditorSceneManager.MarkSceneDirty(cut.gameObject.scene);
+        Selection.activeGameObject = cut.gameObject;
     }
 
     // ================================================================ Boss

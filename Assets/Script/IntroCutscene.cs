@@ -32,12 +32,21 @@ public class IntroCutscene : MonoBehaviour
     public AudioClip typeSound;
     public AudioClip music;
 
+    [Header("Fade")]
+    [Tooltip("ON: a slide fades in/out only when it has a picture. A slide with no picture just appears/disappears (no fade).")]
+    public bool fadeOnlyWithSprite = true;
+
     [Header("Texts")]
     public string skipHint = "PRESS SPACE TO SKIP";
 
-    private CanvasGroup slideGroup, fadeGroup;
-    private Image slideImage;
-    private Text storyText;
+    [Header("Canvas (lives in the scene, move / resize / restyle freely)")]
+    [Tooltip("Right-click this component > 'Build Intro Canvas In Scene' to create these. If empty, a fallback canvas is spawned in code at runtime.")]
+    public CanvasGroup slideGroup;
+    public CanvasGroup fadeGroup;
+    public Image slideImage;
+    public Text storyText;
+    public Text hintText;
+
     private AudioSource sfx;
     private float startTime;
     private bool leaving;
@@ -62,7 +71,15 @@ public class IntroCutscene : MonoBehaviour
         Player.InputLocked = false;
         if (slides == null || slides.Length == 0) slides = DefaultSlides();
 
-        BuildUI();
+        SetupAudio();
+        if (!HasCanvas())
+        {
+            Debug.LogWarning("[IntroCutscene] No canvas in the scene, spawning one in code. " +
+                "Right-click the component > 'Build Intro Canvas In Scene' to make it editable.");
+            BuildCanvas();
+        }
+        slideGroup.alpha = 0f;   // scene copy may be left visible for editing
+        fadeGroup.alpha = 1f;
         startTime = Time.unscaledTime;
         runRoutine = StartCoroutine(Run());
     }
@@ -84,7 +101,11 @@ public class IntroCutscene : MonoBehaviour
             slideImage.sprite = slide.image;
             slideImage.enabled = slide.image != null;
             storyText.text = "";
-            yield return Fade(slideGroup, 0f, 1f, fadeTime);
+
+            // no sprite = no fade (text just shows instantly)
+            bool useFade = !fadeOnlyWithSprite || slide.image != null;
+            if (useFade) yield return Fade(slideGroup, 0f, 1f, fadeTime);
+            else slideGroup.alpha = 1f;
 
             string full = slide.text ?? "";
             float visible = 0f;
@@ -103,7 +124,8 @@ public class IntroCutscene : MonoBehaviour
             }
 
             yield return new WaitForSecondsRealtime(slide.holdTime);
-            yield return Fade(slideGroup, 1f, 0f, fadeTime);
+            if (useFade) yield return Fade(slideGroup, 1f, 0f, fadeTime);
+            else slideGroup.alpha = 0f;
         }
 
         yield return Leave();
@@ -132,7 +154,9 @@ public class IntroCutscene : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- UI
-    private void BuildUI()
+    private bool HasCanvas() { return slideGroup && fadeGroup && slideImage && storyText; }
+
+    private void SetupAudio()
     {
         sfx = gameObject.AddComponent<AudioSource>();
         sfx.playOnAwake = false;
@@ -143,7 +167,28 @@ public class IntroCutscene : MonoBehaviour
             m.loop = true;
             m.Play();
         }
+    }
 
+    [ContextMenu("Build Intro Canvas In Scene")]
+    public void BuildCanvasInScene()
+    {
+#if UNITY_EDITOR
+        var old = transform.Find("Intro Canvas");
+        if (old != null) UnityEditor.Undo.DestroyObjectImmediate(old.gameObject);
+        BuildCanvas();
+        var canvas = transform.Find("Intro Canvas");
+        if (canvas != null) UnityEditor.Undo.RegisterCreatedObjectUndo(canvas.gameObject, "Build Intro Canvas");
+        slideGroup.alpha = 1f;   // visible while editing; Start() resets it
+        fadeGroup.alpha = 0f;    // do not block the Scene/Game view
+        UnityEditor.EditorUtility.SetDirty(this);
+        Debug.Log("[IntroCutscene] Canvas built in the scene. Move/resize 'Picture' and 'Story' as you like.");
+#endif
+    }
+
+    // Builds the canvas hierarchy and assigns the references above.
+    // Used by the editor menu (scene objects) and as a runtime fallback.
+    private void BuildCanvas()
+    {
         var canvasGO = new GameObject("Intro Canvas", typeof(Canvas), typeof(CanvasScaler));
         canvasGO.transform.SetParent(transform, false);
         var canvas = canvasGO.GetComponent<Canvas>();
@@ -164,7 +209,6 @@ public class IntroCutscene : MonoBehaviour
         var slideRt = UIBuilder.NewRect("Slide", root);
         UIBuilder.Stretch(slideRt);
         slideGroup = slideRt.gameObject.AddComponent<CanvasGroup>();
-        slideGroup.alpha = 0f;
 
         slideImage = UIBuilder.MakeImage(slideRt, "Picture", null, new Vector2(0.5f, 0.5f),
             new Vector2(0f, 130f), new Vector2(900f, 560f));
@@ -175,10 +219,10 @@ public class IntroCutscene : MonoBehaviour
         storyText.verticalOverflow = VerticalWrapMode.Truncate;
         storyText.supportRichText = false;
 
-        var hint = UIBuilder.MakeText(root, "Skip Hint", skipHint, 32, TextAnchor.LowerRight,
+        hintText = UIBuilder.MakeText(root, "Skip Hint", skipHint, 32, TextAnchor.LowerRight,
             new Vector2(1f, 0f), new Vector2(-40f, 30f), new Vector2(700f, 60f));
-        hint.rectTransform.pivot = new Vector2(1f, 0f);
-        hint.color = new Color(1f, 1f, 1f, 0.45f);
+        hintText.rectTransform.pivot = new Vector2(1f, 0f);
+        hintText.color = new Color(1f, 1f, 1f, 0.45f);
 
         // full black cover used for fading in / out
         var cover = UIBuilder.NewRect("Fade", root);
