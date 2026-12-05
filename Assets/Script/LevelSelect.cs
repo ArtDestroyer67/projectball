@@ -3,10 +3,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Level select screen (scene "LevelSelect"). The UI builds itself when the scene starts.
-//   - One card per level in LevelProgress.Scenes
-//   - A level is LOCKED until the previous level has been passed (stars + best time are shown once played)
-//   - Level 1 plays the Intro cutscene the first time
 public class LevelSelect : MonoBehaviour
 {
     private const string CanvasName = "Level Select Canvas";
@@ -40,13 +36,13 @@ public class LevelSelect : MonoBehaviour
     private void Awake()
     {
         Time.timeScale = 1f;
-        AudioManager.Instance.PlayBgm();   // makes sure the level select music is running
+        AudioManager.Instance.PlayBgm();
         Build();
     }
 
     private void Start()
     {
-        // keyboard / gamepad: start on the level the player should play next
+
         var focus = pulseCard != null ? pulseCard : firstCard;
         if (EventSystem.current != null && focus != null)
             EventSystem.current.SetSelectedGameObject(focus.gameObject);
@@ -66,7 +62,6 @@ public class LevelSelect : MonoBehaviour
 
     public bool IsUnlocked(int index) { return unlockAll || LevelProgress.IsUnlocked(index); }
 
-    // ---------------------------------------------------------------- UI
     private void Build()
     {
         var old = transform.Find(CanvasName);
@@ -82,7 +77,6 @@ public class LevelSelect : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         var root = canvasGO.transform;
 
-        // background + dim
         var bgRt = UIBuilder.NewRect("Scrolling Background", root);
         UIBuilder.Stretch(bgRt);
         var raw = bgRt.gameObject.AddComponent<RawImage>();
@@ -98,7 +92,6 @@ public class LevelSelect : MonoBehaviour
         dim.color = new Color(0f, 0f, 0f, 0.45f);
         dim.raycastTarget = false;
 
-        // header
         var center = new Vector2(0.5f, 0.5f);
         var title = UIBuilder.MakeText(root, "Title", "SELECT LEVEL", 130, TextAnchor.MiddleCenter,
             center, new Vector2(0, 400), new Vector2(1600, 180));
@@ -107,7 +100,6 @@ public class LevelSelect : MonoBehaviour
             center, new Vector2(0, 290), new Vector2(1200, 70));
         starsText.color = new Color(1f, 0.9f, 0.85f);
 
-        // level cards
         int n = LevelProgress.Count;
         const float spacing = 470f;
         pulseCard = firstCard = null;
@@ -116,12 +108,11 @@ public class LevelSelect : MonoBehaviour
             float x = (i - (n - 1) * 0.5f) * spacing;
             var card = BuildCard(root, i, new Vector2(x, -20));
             if (firstCard == null) firstCard = card;
-            // pulse the first level that is open but not passed yet = "play this one next"
+
             if (pulseCard == null && IsUnlocked(i) && !LevelProgress.IsCleared(LevelProgress.Scenes[i]))
                 pulseCard = card;
         }
 
-        // back + message
         var back = UIBuilder.MakeButton(root, "Back Button", "BACK", Vector2.zero,
             new Vector2(60, 60), new Vector2(300, 110), new Color(0.75f, 0.2f, 0.2f, 1f));
         back.onClick.AddListener(OnBackClicked);
@@ -182,7 +173,6 @@ public class LevelSelect : MonoBehaviour
         return rt;
     }
 
-    // ---------------------------------------------------------------- clicks
     public void OnLevelClicked(int index)
     {
         if (loading) return;

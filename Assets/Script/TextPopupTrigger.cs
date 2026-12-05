@@ -1,11 +1,5 @@
 using UnityEngine;
 
-// Hitbox for pure-text pop-ups (no pause, no textbox, player keeps moving). Text fades in and is typed letter by letter.
-//   Mode = Show : player walks in  -> the text appears and STAYS
-//   Mode = Hide : player walks in  -> the text fades away
-// Put a Show hitbox where the hint should start and a Hide hitbox further ahead.
-// Give both the same Popup Id if you use several texts in one scene (Hide with an empty id hides everything).
-// Show() / Hide() are public, so you can also call them from a UnityEvent (TriggerEvent2D, a button, a boss...).
 [RequireComponent(typeof(Collider2D))]
 public class TextPopupTrigger : MonoBehaviour
 {
@@ -63,15 +57,14 @@ public class TextPopupTrigger : MonoBehaviour
         TextPopupManager.Instance.Hide(popupId, fadeTime);
     }
 
-    // Lets you re-arm a "trigger once" hitbox from another event
     public void ResetTrigger() { used = false; }
 
     private void OnDrawGizmos()
     {
         var c = GetComponent<Collider2D>();
         if (c == null) return;
-        Gizmos.color = mode == Mode.Show ? new Color(0.3f, 0.8f, 1f, 0.9f)    // blue  = shows text
-                                         : new Color(1f, 0.35f, 0.35f, 0.9f); // red   = hides text
+        Gizmos.color = mode == Mode.Show ? new Color(0.3f, 0.8f, 1f, 0.9f)
+                                         : new Color(1f, 0.35f, 0.35f, 0.9f);
         Gizmos.DrawWireCube(c.bounds.center, c.bounds.size);
     }
 }

@@ -1,9 +1,6 @@
 using UnityEngine;
 using UnityEngine.Events;
 
-// Holds a conversation. Call Play() from anything: a TriggerEvent2D hitbox (onEnter), a button, a boss...
-// Tutorial setup: hitbox object = TriggerEvent2D + DialogueTrigger, then drag the DialogueTrigger
-// into the "On Enter" event and pick DialogueTrigger > Play.
 public class DialogueTrigger : MonoBehaviour
 {
     public DialogueLine[] lines;

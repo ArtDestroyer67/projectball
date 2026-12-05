@@ -2,11 +2,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 
-// Runs the boss encounter:
-//   player walks to the middle (hitbox calls BeginEncounter) -> controls freeze -> black borders slide in
-//   -> boss trash talk (with its own portrait) -> boss explains its attacks -> borders leave, health bar shows,
-//   hands start attacking -> both hands destroyed = win.
-// Hook BeginEncounter() to the "On Enter" event of a TriggerEvent2D placed in the middle of the room.
 public class BossController : MonoBehaviour
 {
     [Header("Hands")]
@@ -74,7 +69,6 @@ public class BossController : MonoBehaviour
             body.position = bodyStart + Vector3.up * (Mathf.Sin(Time.time * 1.5f) * bodyBobAmount);
     }
 
-    // ---------------------------------------------------------------- encounter
     public void BeginEncounter()
     {
         if (started) return;
@@ -87,25 +81,22 @@ public class BossController : MonoBehaviour
         onEncounterStart.Invoke();
         AudioManager.Instance.PlayBossIntro();
 
-        // 1) freeze the player and slide the black borders in
         Player.InputLocked = true;
         CinematicBars.Show(true, barsTime);
         yield return new WaitForSecondsRealtime(barsTime + 0.2f);
 
-        // 2) trash talk, then explanation (player stays frozen between the two)
         var dialogue = dialogueUI != null ? dialogueUI : DialogueManager.Instance;
         dialogue.Play(WithPortrait(Dialogue), true, 0f, null, false);
         yield return dialogue.WaitUntilClosed();
 
-        // 3) borders out, health bar in, fight!
         CinematicBars.Show(false, barsTime);
         yield return new WaitForSecondsRealtime(barsTime);
-        yield return null;                 // one frame so the closing key press is not read as a jump
+        yield return null;
         Player.InputLocked = false;
 
         healthBar.Show(true);
         if (leftHand != null) leftHand.Activate(0.5f);
-        if (rightHand != null) rightHand.Activate(2.5f);   // hands attack in turns
+        if (rightHand != null) rightHand.Activate(2.5f);
         onFightStart.Invoke();
     }
 
@@ -119,7 +110,6 @@ public class BossController : MonoBehaviour
         return lines;
     }
 
-    // ---------------------------------------------------------------- win
     private void OnHandDied(BossHand hand)
     {
         BossHand other = hand == leftHand ? rightHand : leftHand;
@@ -134,7 +124,6 @@ public class BossController : MonoBehaviour
         healthBar.Show(false);
         onBossDefeated.Invoke();
 
-        // a few explosions on the body
         for (int i = 0; i < 4; i++)
         {
             if (body != null) SpawnBlood(body.position + (Vector3)(Random.insideUnitCircle * 1.2f));
@@ -155,7 +144,6 @@ public class BossController : MonoBehaviour
         Instantiate(gm.VFX[0], pos, Quaternion.identity);
     }
 
-    // ---------------------------------------------------------------- default texts (edit them in the Inspector)
     private static DialogueLine[] DefaultDialogue()
     {
         return new[]

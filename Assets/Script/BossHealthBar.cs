@@ -1,9 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Boss health bar. ONE bar split in two halves: left half = left hand, right half = right hand.
-// Destroying one hand empties its half, destroying both empties the whole bar.
-// Builds its own canvas. A yellow "chip" bar trails behind the red one.
 public class BossHealthBar : MonoBehaviour
 {
     private BossHand left, right;
@@ -36,7 +33,6 @@ public class BossHealthBar : MonoBehaviour
         leftChipValue = Mathf.MoveTowards(leftChipValue, leftShown, Time.deltaTime * 0.5f);
         rightChipValue = Mathf.MoveTowards(rightChipValue, rightShown, Time.deltaTime * 0.5f);
 
-        // left half fills from the left edge, right half from the right edge
         leftFill.anchorMax = new Vector2(leftShown, 1f);
         leftChip.anchorMax = new Vector2(leftChipValue, 1f);
         rightFill.anchorMin = new Vector2(1f - rightShown, 0f);
@@ -81,7 +77,6 @@ public class BossHealthBar : MonoBehaviour
         rightChip = Fill("Chip", rightHalf, new Color(1f, 0.85f, 0.2f));
         rightFill = Fill("Fill", rightHalf, new Color(0.85f, 0.1f, 0.1f));
 
-        // thin divider in the middle
         var mid = UIBuilder.NewRect("Divider", inner);
         mid.anchorMin = new Vector2(0.5f, 0f);
         mid.anchorMax = new Vector2(0.5f, 1f);

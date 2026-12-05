@@ -19,10 +19,10 @@ public class HingeMotorController : MonoBehaviour
         if (autoReverseOnLimits && joint.useLimits) {
             float currentAngle = joint.jointAngle;
             JointAngleLimits2D limits2D = joint.limits;
-            
+
             if (currentAngle <= limits2D.min + 2f &&
                 joint.motor.motorSpeed < 0) {
-                
+
                 SetMotorSpeed(Mathf.Abs(Speed));
 
             } else if(currentAngle >= limits2D.max - 2f &&
@@ -34,7 +34,7 @@ public class HingeMotorController : MonoBehaviour
         }
     }
 
-    public void SetMotorSpeed(float speed) { 
+    public void SetMotorSpeed(float speed) {
         JointMotor2D motor2D = joint.motor;
         motor2D.motorSpeed = speed;
         joint.motor = motor2D;

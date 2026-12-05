@@ -1,6 +1,5 @@
 using UnityEngine;
 
-// Expanding, fading ring (used by the ground slam). Spawned from code, destroys itself.
 public class ShockwaveRing : MonoBehaviour
 {
     private float radius;
@@ -32,7 +31,7 @@ public class ShockwaveRing : MonoBehaviour
 
     private void Apply(float t)
     {
-        float eased = 1f - (1f - t) * (1f - t);                 // fast start, slow end
+        float eased = 1f - (1f - t) * (1f - t);
         float diameter = Mathf.Lerp(0.3f, radius * 2f, eased);
         transform.localScale = new Vector3(diameter, diameter, 1f);
         var c = color;

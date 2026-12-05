@@ -1,13 +1,6 @@
 using UnityEngine;
 using UnityEngine.Events;
 
-// Sensor door / lift / any mover.
-// Player inside the radius -> moves to position 2. Player leaves -> goes back to position 1.
-// Put it on the object that should move (a kinematic Rigidbody2D is recommended for solid doors).
-//
-// Position 1 = where the object is at the start (or the point1 marker).
-// Position 2 = the point2 marker, or position 1 + offsetToPoint2 when no marker is set.
-// Markers should be separate scene objects (NOT children of the moving object).
 public class SensorMover : MonoBehaviour
 {
     [Header("Positions")]
@@ -52,7 +45,7 @@ public class SensorMover : MonoBehaviour
         wasNear = near;
 
         if (near != lastGoalWasTwo) { lastGoalWasTwo = near; arrived = false; }
-        if (arrived) return;   // nothing to do while resting
+        if (arrived) return;
 
         Vector2 goal = near ? pos2 : pos1;
         Vector2 current = rb != null ? rb.position : (Vector2)transform.position;
@@ -68,7 +61,7 @@ public class SensorMover : MonoBehaviour
     {
         if (player == null && Time.time >= nextFindTime)
         {
-            nextFindTime = Time.time + 0.5f;   // do not search every physics step
+            nextFindTime = Time.time + 0.5f;
             var gm = Gamemanager.instance;
             player = gm != null ? gm.player : null;
             if (player == null) player = FindFirstObjectByType<Player>();

@@ -2,12 +2,9 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Settings window: Master / Music / SFX volume, fullscreen, reset progress.
-// Built from code on top of any Canvas:   panel = SettingsPanel.Create(canvas.transform);  panel.Open();
-// Everything is saved through GameSettings, so it applies to every scene.
 public class SettingsPanel : MonoBehaviour
 {
-    // called after "reset progress" so the screen behind (main menu) can refresh its texts
+
     public System.Action onProgressReset;
 
     [Header("Parts (filled in by Tools > Ball > Create Main Menu UI / Create Settings Panel; they are normal scene objects: move, recolour, replace them)")]
@@ -27,7 +24,6 @@ public class SettingsPanel : MonoBehaviour
 
     public bool IsOpen { get { return gameObject.activeSelf; } }
 
-    // Builds the panel as REAL child objects (works in the editor too, so you can edit it).
     public static SettingsPanel Create(Transform canvasRoot)
     {
         var rt = UIBuilder.NewRect("Settings Panel", canvasRoot);
@@ -42,7 +38,7 @@ public class SettingsPanel : MonoBehaviour
     {
         EnsureWired();
         gameObject.SetActive(true);
-        transform.SetAsLastSibling();   // above everything else on the canvas
+        transform.SetAsLastSibling();
         resetArmed = false;
         Refresh();
         if (EventSystem.current != null && closeButton != null)
@@ -65,11 +61,9 @@ public class SettingsPanel : MonoBehaviour
         }
     }
 
-    // ---------------------------------------------------------------- build
-    // Default look: pure white, matching the main menu. Only creates objects; EnsureWired() connects them.
     public void BuildDefault()
     {
-        // start clean (also used to rebuild a panel in the editor)
+
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
             var child = transform.GetChild(i).gameObject;
@@ -81,13 +75,11 @@ public class SettingsPanel : MonoBehaviour
         var ink = new Color(0.17f, 0.17f, 0.17f);
         var btnColor = new Color(0.93f, 0.93f, 0.93f, 1f);
 
-        // overlay (also blocks clicks on the menu behind)
         var dimRt = UIBuilder.NewRect("Dim", root);
         UIBuilder.Stretch(dimRt);
         var dim = dimRt.gameObject.AddComponent<Image>();
         dim.color = new Color(1f, 1f, 1f, 0.85f);
 
-        // window
         var boxRt = UIBuilder.NewRect("Window", root);
         boxRt.anchorMin = boxRt.anchorMax = boxRt.pivot = center;
         boxRt.anchoredPosition = Vector2.zero;
@@ -116,7 +108,6 @@ public class SettingsPanel : MonoBehaviour
         }
     }
 
-    // Connects the sliders / buttons (once). Works for a panel built by code and for one you edited in the scene.
     private void EnsureWired()
     {
         if (wired) return;
@@ -164,7 +155,6 @@ public class SettingsPanel : MonoBehaviour
         return slider;
     }
 
-    // plain uGUI slider made from code (background, fill, handle)
     private static Slider MakeSlider(Transform parent, string name, Vector2 pos, Vector2 size)
     {
         var rt = UIBuilder.NewRect(name, parent);
@@ -214,8 +204,6 @@ public class SettingsPanel : MonoBehaviour
         return slider;
     }
 
-    // ---------------------------------------------------------------- logic
-    // set the controls from the saved values (without firing the change events)
     private void Refresh()
     {
         if (masterSlider != null) masterSlider.SetValueWithoutNotify(GameSettings.Master);
@@ -232,7 +220,6 @@ public class SettingsPanel : MonoBehaviour
         }
     }
 
-    // short click so the player hears the new SFX / master volume
     private void Preview()
     {
         if (Time.unscaledTime - lastPreview < 0.12f) return;

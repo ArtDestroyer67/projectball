@@ -1,10 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Black borders that slide in from the top and bottom (boss intro, cutscenes).
-//   CinematicBars.Show(true);    // slide in
-//   CinematicBars.Show(false);   // slide out
-// Builds itself when first used. Uses unscaled time.
 public class CinematicBars : MonoBehaviour
 {
     private static CinematicBars instance;
@@ -52,7 +48,7 @@ public class CinematicBars : MonoBehaviour
         float h = Mathf.SmoothStep(0f, barHeight, t);
         top.anchorMin = new Vector2(0f, 1f - h);
         bottom.anchorMax = new Vector2(1f, h);
-        if (Mathf.Approximately(t, targetT)) enabled = false;   // idle = no cost
+        if (Mathf.Approximately(t, targetT)) enabled = false;
     }
 
     private void Build()

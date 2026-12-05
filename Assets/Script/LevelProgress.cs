@@ -1,9 +1,5 @@
 using UnityEngine;
 
-// Which levels exist and which are unlocked.
-//   - Level 1 is always unlocked.
-//   - A level unlocks when the PREVIOUS level was passed (Gamemanager.Win() saves a record for the scene).
-// To add a level: add its scene name to Scenes (and to File > Build Settings).
 public static class LevelProgress
 {
     public static readonly string[] Scenes = { "Level1", "Level2", "Level3" };
@@ -20,7 +16,6 @@ public static class LevelProgress
         return -1;
     }
 
-    // passed at least once (a win saves the best time)
     public static bool IsCleared(string scene) { return Gamemanager.GetBestTime(scene) >= 0f; }
 
     public static bool IsUnlocked(int index)
@@ -30,7 +25,6 @@ public static class LevelProgress
         return IsCleared(Scenes[index - 1]);
     }
 
-    // scene that follows this one, or null for the last level / a scene that is not a level
     public static string NextSceneAfter(string scene)
     {
         int i = IndexOf(scene);
@@ -52,7 +46,6 @@ public static class LevelProgress
         return n;
     }
 
-    // wipes all records, so only Level 1 stays unlocked
     public static void ResetAll()
     {
         for (int i = 0; i < Scenes.Length; i++) Gamemanager.ClearRecord(Scenes[i]);

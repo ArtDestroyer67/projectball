@@ -12,8 +12,6 @@ public class DialogueLine
     public Sprite portrait;
 }
 
-// Simple dialogue box (typewriter text + optional portrait). The UI builds itself the first time it is needed,
-// so you do not have to put anything in the scene. Use DialogueTrigger or DialogueManager.Instance.Play(...).
 public class DialogueManager : MonoBehaviour
 {
     private static DialogueManager instance;
@@ -89,8 +87,8 @@ public class DialogueManager : MonoBehaviour
 
         if (HasSceneUI())
         {
-            textLeftWithPortrait = bodyRect.offsetMin.x;   // the position you set in the editor
-            root.SetActive(false);                         // visible in the editor only, hidden until Play()
+            textLeftWithPortrait = bodyRect.offsetMin.x;
+            root.SetActive(false);
         }
         else BuildUI();
     }
@@ -107,7 +105,6 @@ public class DialogueManager : MonoBehaviour
         if (IsPlaying && lockPlayer) Player.InputLocked = false;
     }
 
-    // Returns false when a dialogue is already open.
     public bool Play(DialogueLine[] newLines, bool lockPlayerWhileOpen = true, float autoAdvanceDelay = 0f,
                      Action finished = null, bool unlockPlayerWhenDone = true)
     {
@@ -122,7 +119,7 @@ public class DialogueManager : MonoBehaviour
         unlockWhenDone = unlockPlayerWhenDone;
         onDone = finished;
         IsPlaying = true;
-        readyTime = Time.unscaledTime + 0.2f;   // ignore the key press that may have started this
+        readyTime = Time.unscaledTime + 0.2f;
 
         if (lockPlayer) Player.InputLocked = true;
         root.SetActive(true);
@@ -130,7 +127,6 @@ public class DialogueManager : MonoBehaviour
         return true;
     }
 
-    // For coroutines:  yield return DialogueManager.Instance.WaitUntilClosed();
     public IEnumerator WaitUntilClosed()
     {
         while (IsPlaying) yield return null;
@@ -158,7 +154,6 @@ public class DialogueManager : MonoBehaviour
     {
         if (!IsPlaying) return;
 
-        // typewriter
         bool typing = shownChars < fullText.Length;
         if (typing)
         {
@@ -181,18 +176,16 @@ public class DialogueManager : MonoBehaviour
             if (doneTimer >= autoDelay) { NextLine(); return; }
         }
 
-        // blinking ">>" hint when the line is complete
         hintText.enabled = !typing && autoDelay <= 0f && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.5f;
 
         if (Time.unscaledTime < readyTime) return;
 
-        // Space also advances only when the player is frozen (otherwise it would make the player jump)
         bool advance = GameInput.ConfirmPressed() || (lockPlayer && GameInput.JumpPressed());
         if (!advance) return;
 
         if (typing)
         {
-            shownChars = fullText.Length;       // first press = show the whole line
+            shownChars = fullText.Length;
             bodyText.text = fullText;
         }
         else NextLine();
@@ -215,14 +208,12 @@ public class DialogueManager : MonoBehaviour
         if (callback != null) callback();
     }
 
-    // wait one frame so the key that closed the dialogue is not also read as a jump
     private IEnumerator UnlockNextFrame()
     {
         yield return null;
         if (!IsPlaying) Player.InputLocked = false;
     }
 
-    // ---------------------------------------------------------------- UI
     private void BuildUI()
     {
         if (root != null) return;
@@ -239,7 +230,6 @@ public class DialogueManager : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         root = canvasGO;
 
-        // white border + black inside (Undertale-like box)
         var border = UIBuilder.NewRect("Box", canvasGO.transform);
         border.anchorMin = new Vector2(0.5f, 0f);
         border.anchorMax = new Vector2(0.5f, 0f);

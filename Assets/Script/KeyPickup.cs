@@ -1,7 +1,5 @@
 using UnityEngine;
 
-// วางบนวัตถุกุญแจ (ต้องมี Collider2D แล้วติ๊ก Is Trigger)
-// Player (tag "Player") ชน -> เล่นเสียงได้กุญแจ + Gamemanager.HasKey = true + กุญแจหายไป
 public class KeyPickup : MonoBehaviour
 {
     private void OnTriggerEnter2D(Collider2D collision)

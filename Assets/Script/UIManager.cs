@@ -2,26 +2,19 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// แสดง HP (เป็น sprite หัวใจ) / Score / Win-Lose / Pause menu โดยอ่านค่าจาก Gamemanager
-// (ใช้ Update อ่านค่าตรง ๆ จึงทำงานได้แม้ Time.timeScale = 0)
-// + Timer / Gem counter (HUD) และหน้าผลลัพธ์แบบ 3 ดาว
-//
-// Text: every label can be a TextMeshPro text (*TMP fields, made by Tools > Ball > Build UI in Current Scene)
-// OR an old UI Text (scoreText ... fields, kept so older scenes like Level01 still work).
-// Anything that is still empty is built automatically when the game starts.
 public class UIManager : MonoBehaviour
 {
     [Header("HP (Sprite)")]
-    public Transform heartContainer;   // ที่วางหัวใจ (มี HorizontalLayoutGroup)
-    public Sprite heartFull;           // หัวใจที่ยังเหลือ
-    public Sprite heartEmpty;          // หัวใจที่เสียไป (ว่างได้ = ซ่อน)
+    public Transform heartContainer;
+    public Sprite heartFull;
+    public Sprite heartEmpty;
     public float heartSize = 90f;
 
     [Header("HUD - TextMeshPro")]
     public TMP_Text scoreTMP;
     public TMP_Text timerTMP;
     public TMP_Text gemTMP;
-    public TMP_FontAsset font;         // empty = TMP default font
+    public TMP_FontAsset font;
     [Tooltip("Text before the gem numbers. Empty when a gem icon is next to the text")]
     public string gemPrefix = "Gems ";
 
@@ -30,8 +23,8 @@ public class UIManager : MonoBehaviour
     public Button pauseButton;
 
     [Header("Panels")]
-    public GameObject pausePanel;   // มีปุ่ม Resume + Restart
-    public GameObject endPanel;     // ข้อความ Win/Lose + ปุ่ม Restart
+    public GameObject pausePanel;
+    public GameObject endPanel;
     public TMP_Text resultTMP;
     [Tooltip("Shown on the win panel only when Gamemanager.nextSceneName is set. Empty = built automatically")]
     public Button nextStageButton;
@@ -49,9 +42,8 @@ public class UIManager : MonoBehaviour
     public bool autoBuildExtras = true;
     public Text timerText;
     public Text gemText;
-    public Sprite starSprite;       // empty = generated star
+    public Sprite starSprite;
 
-    // One wrapper so the code does not care if a label is a TMP text or an old Text
     private struct Label
     {
         private readonly Text legacy;
@@ -76,14 +68,13 @@ public class UIManager : MonoBehaviour
 
     private Image[] hearts;
 
-    // result panel pieces
     private readonly Image[] resultStars = new Image[3];
     private readonly Image[] goalIcons = new Image[3];
     private readonly bool[] starRevealed = new bool[3];
     private float endTimer;
 
-    private static readonly Color StarOn = Color.white;   // earned star
-    private static readonly Color RecordColor = new Color(1f, 0.82f, 0.15f, 1f);   // "new record" time highlight
+    private static readonly Color StarOn = Color.white;
+    private static readonly Color RecordColor = new Color(1f, 0.82f, 0.15f, 1f);
     private static readonly Color StarOff = new Color(0.28f, 0.28f, 0.3f, 0.9f);
     private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
 
@@ -105,7 +96,6 @@ public class UIManager : MonoBehaviour
         if (autoBuildExtras) BuildExtras();
     }
 
-    // สร้างหัวใจตามจำนวน HP เริ่มต้น (Gamemanager.MaxHp)
     private void BuildHearts()
     {
         var gm = Gamemanager.instance;
@@ -127,7 +117,6 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    // ---------- Extras: timer, gem counter, 3-star result, Main Menu buttons (only what is missing) ----------
     private void BuildExtras()
     {
         if (starSprite == null) starSprite = ProceduralSprites.Star();
@@ -151,8 +140,7 @@ public class UIManager : MonoBehaviour
         if (endPanel != null) SetupNextButton();
     }
 
-    // ---------- Next Stage button (win panel) ----------
-    private int nextLayout = -1;   // -1 = not laid out yet, 0 = two buttons, 1 = three buttons
+    private int nextLayout = -1;
 
     private void SetupNextButton()
     {
@@ -166,19 +154,18 @@ public class UIManager : MonoBehaviour
             nextStageButton = UIBuilder.MakeTMPButton(endPanel.transform, "Next Button", "Next Stage", Center,
                 new Vector2(0, -340), new Vector2(420, 120), new Color(0.2f, 0.65f, 0.3f, 1f), font);
         }
-        // only add a listener when the editor tool did not already wire one
+
         if (nextStageButton.onClick.GetPersistentEventCount() == 0)
             nextStageButton.onClick.AddListener(OnNextStageClicked);
     }
 
-    // Win + a next scene set -> Restart | Next Stage | Main Menu. Otherwise Restart | Main Menu.
     private void UpdateNextButton(Gamemanager gm)
     {
         if (nextStageButton == null || endPanel == null) return;
 
         bool show = alwaysShowNextButton || (gm.isEndGame && gm.isWin && gm.HasNextStage);
         int layout = show ? 1 : 0;
-        // Only act when the state changes, so you can still enable / edit the button by hand while playing
+
         if (layout == nextLayout) return;
         nextLayout = layout;
         nextStageButton.gameObject.SetActive(show);
@@ -197,7 +184,6 @@ public class UIManager : MonoBehaviour
     {
         var p = endPanel.transform;
 
-        // Move the old Win/Lose text + Restart button to make room for the stars
         if (result.IsSet) result.Rect.anchoredPosition = new Vector2(0, 400);
         foreach (var b in endPanel.GetComponentsInChildren<Button>(true))
         {
@@ -213,7 +199,6 @@ public class UIManager : MonoBehaviour
             menu.onClick.AddListener(OnMenuClicked);
         }
 
-        // Three big stars
         for (int i = 0; i < 3; i++)
         {
             resultStars[i] = UIBuilder.MakeImage(p, "Result Star " + (i + 1), starSprite, Center,
@@ -221,7 +206,6 @@ public class UIManager : MonoBehaviour
             resultStars[i].color = StarOff;
         }
 
-        // One line per star goal: icon + text
         float[] rowY = { 70f, -10f, -90f };
         for (int i = 0; i < 3; i++)
         {
@@ -257,7 +241,7 @@ public class UIManager : MonoBehaviour
 
         timer.Set("Time " + Gamemanager.FormatTime(gm.ElapsedTime)
                   + " / " + Gamemanager.FormatTime(gm.starTimeLimit));
-        timer.SetColor(gm.TimeGoalMet ? Color.white : new Color(1f, 0.4f, 0.4f)); // red = time star lost
+        timer.SetColor(gm.TimeGoalMet ? Color.white : new Color(1f, 0.4f, 0.4f));
         gem.Set(gemPrefix + gm.GemsCollected + " / " + gm.GemsTotal);
 
         if (pausePanel != null) pausePanel.SetActive(gm.isPaused && !gm.isEndGame);
@@ -282,7 +266,6 @@ public class UIManager : MonoBehaviour
         for (int i = 0; i < 3; i++) starRevealed[i] = false;
     }
 
-    // Stars pop in one by one (uses unscaled time, so it works while Time.timeScale = 0)
     private void UpdateResult(Gamemanager gm)
     {
         if (resultStars[0] == null) return;
@@ -334,7 +317,6 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    // ---- ผูกกับ Button.onClick ----
     public void OnPauseClicked()   { AudioManager.Instance.PlayClick(); if (Gamemanager.instance != null) Gamemanager.instance.Pause(); }
     public void OnResumeClicked()  { AudioManager.Instance.PlayClick(); if (Gamemanager.instance != null) Gamemanager.instance.Resume(); }
     public void OnRestartClicked() { if (Gamemanager.instance != null) Gamemanager.instance.Restart(); }

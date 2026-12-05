@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Boss bullet: flies straight and sways sideways like a sine wave (Contra style).
-// Bullets are pooled (reused) so shooting does not create garbage.
 [RequireComponent(typeof(Rigidbody2D))]
 public class BossProjectile : MonoBehaviour
 {
@@ -20,7 +18,7 @@ public class BossProjectile : MonoBehaviour
         float swayAmount, float swayFrequency, float swaySign, float lifetime, float size, Color color, Sprite sprite = null, bool rotateToDirection = true)
     {
         BossProjectile p = null;
-        while (pool.Count > 0 && p == null) p = pool.Pop();   // skip objects destroyed by a scene change
+        while (pool.Count > 0 && p == null) p = pool.Pop();
         if (p == null) p = Create();
 
         p.origin = position;
@@ -38,7 +36,7 @@ public class BossProjectile : MonoBehaviour
         p.sr.color = color;
         p.transform.localScale = Vector3.one * size;
         p.transform.position = position;
-        // hitbox follows the sprite size; sprite faces the way it flies
+
         p.col.radius = sprite != null ? Mathf.Min(sprite.bounds.extents.x, sprite.bounds.extents.y) * 0.9f : 0.4f;
         float angle = (sprite != null && rotateToDirection) ? Mathf.Atan2(p.dir.y, p.dir.x) * Mathf.Rad2Deg : 0f;
         p.transform.rotation = Quaternion.Euler(0f, 0f, angle);
@@ -77,7 +75,7 @@ public class BossProjectile : MonoBehaviour
             for (int x = 0; x < size; x++)
             {
                 float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(r, r)) / r;
-                float a = Mathf.Clamp01((1f - d) * 4f);   // soft edge
+                float a = Mathf.Clamp01((1f - d) * 4f);
                 tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
             }
         tex.Apply();
@@ -99,7 +97,7 @@ public class BossProjectile : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             Player player = other.GetComponentInParent<Player>();
-            if (player != null && player.IsInvincible) return;   // same rule as CollisionDamage
+            if (player != null && player.IsInvincible) return;
 
             var gm = Gamemanager.instance;
             if (gm != null)
@@ -113,7 +111,7 @@ public class BossProjectile : MonoBehaviour
         else if (!other.isTrigger && other.GetComponentInParent<BossHand>() == null
                  && other.GetComponentInParent<BossController>() == null)
         {
-            Release();   // hit the ground / a wall
+            Release();
         }
     }
 

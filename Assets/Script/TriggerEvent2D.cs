@@ -2,8 +2,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 
-// Generic hitbox. Put it on any object with a Collider2D (it becomes a trigger) and
-// hook anything you like to the UnityEvents: open a door, play a dialogue, start the boss...
 [RequireComponent(typeof(Collider2D))]
 public class TriggerEvent2D : MonoBehaviour
 {
@@ -18,7 +16,7 @@ public class TriggerEvent2D : MonoBehaviour
     public UnityEvent onExit;
 
     private bool used;
-    private int inside;   // the player can have several colliders -> count them
+    private int inside;
 
     private void Reset()
     {
@@ -52,7 +50,6 @@ public class TriggerEvent2D : MonoBehaviour
         onEnter.Invoke();
     }
 
-    // Lets you re-arm a "trigger once" hitbox from another event
     public void ResetTrigger() { used = false; }
 
     private void OnDrawGizmos()

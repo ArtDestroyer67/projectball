@@ -99,9 +99,8 @@ public class Player : MonoBehaviour
     private bool slamQueued;
     private float slamStartTime;
     private float nextSlamTime;
-    private readonly HashSet<IDamageable> slamHit = new HashSet<IDamageable>();   // each enemy takes damage once per slam
+    private readonly HashSet<IDamageable> slamHit = new HashSet<IDamageable>();
 
-    // Dialogue / cutscenes set this to true to freeze the player's controls (movement, jump, slam, grapple)
     public static bool InputLocked;
 
     private float graceUntil = -10f;
@@ -111,25 +110,22 @@ public class Player : MonoBehaviour
     public bool IsSlamming { get { return slamming; } }
     public bool IsDashing { get { return pole != null && pole.IsDashing; } }
 
-    // Short protection after the player HITS something (so the hit target cannot hurt back in the same moment)
     public void GiveGrace(float seconds) { graceUntil = Mathf.Max(graceUntil, Time.time + seconds); }
 
     void Start()
     {
         InputLocked = false;
         rb2d = GetComponent<Rigidbody2D>();
-        // The physics body never rotates -> predictable movement.
-        // Only the sprite (in a child object) rolls, see UpdateVisualRoll().
+
         rb2d.freezeRotation = true;
         rb2d.angularVelocity = 0f;
-        rb2d.collisionDetectionMode = CollisionDetectionMode2D.Continuous;   // fast slam must not tunnel through floors
+        rb2d.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         transform.rotation = Quaternion.identity;
 
         var circle = GetComponent<CircleCollider2D>();
         if (circle != null)
             ballRadius = Mathf.Max(0.05f, circle.radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y)));
 
-        // No friction (steering is done by code, so no sticking to walls), bouncy only after a hit
         walkMaterial = new PhysicsMaterial2D("PlayerRoll") { friction = 0f, bounciness = 0f };
         bounceMaterial = new PhysicsMaterial2D("PlayerBounce") { friction = 0f, bounciness = HurtBounciness };
         SetMaterial(walkMaterial);
@@ -160,7 +156,6 @@ public class Player : MonoBehaviour
             return;
         }
 
-        // Read input here, apply physics in FixedUpdate
         moveInput = GetHorizontal();
         if (JumpPressed()) jumpAble = true;
         if (SlamPressed()) slamQueued = true;
@@ -186,7 +181,7 @@ public class Player : MonoBehaviour
         {
             if (pole.IsBusy || Time.time - slamStartTime > 3f)
             {
-                slamming = false;   // dash took over / safety timeout
+                slamming = false;
             }
             else if (grounded)
             {
@@ -211,9 +206,6 @@ public class Player : MonoBehaviour
         Jump(grounded);
     }
 
-    // ---------- Moving platforms ----------
-    // Velocity of the thing we stand on (0 for normal ground). Walking is relative to it,
-    // so the player rides moving platforms smoothly with real physics (no teleporting).
     private void UpdatePlatformVelocity(bool grounded)
     {
         Transform ground = touchingGroundTransform;
@@ -221,7 +213,7 @@ public class Player : MonoBehaviour
 
         if (ParentToMovingPlatforms)
         {
-            // the transform hierarchy carries us, so no velocity is added in Walk()
+
             platformVelocity = Vector2.zero;
             lastPlatform = null;
             if (grounded && ground != null && IsMovingPlatform(ground)) AttachToPlatform(ground);
@@ -258,7 +250,6 @@ public class Player : MonoBehaviour
         transform.SetParent(platform, true);
     }
 
-    // Un-parent (called when the player leaves the platform or jumps)
     private void DetachFromPlatform()
     {
         if (ridingPlatform == null) return;
@@ -268,7 +259,6 @@ public class Player : MonoBehaviour
 
     private void OnDisable() { DetachFromPlatform(); }
 
-    // Called by hits / grapple: throws the player away and gives up steering for a moment
     public void Bounce(Vector2 velocity, float lockTime)
     {
         slamming = false;
@@ -279,7 +269,6 @@ public class Player : MonoBehaviour
         bouncing = true;
     }
 
-    // ---------- Ground slam ----------
     private void StartSlam()
     {
         slamming = true;
@@ -290,8 +279,6 @@ public class Player : MonoBehaviour
         rb2d.linearVelocity = new Vector2(0f, -SlamSpeed);
     }
 
-    // Slam hitbox: a box placed slightly below the ball. Enemies in it are hit first (once per slam),
-    // so they take the damage instead of the player.
     private void SlamHitboxDamage()
     {
         Vector2 center = (Vector2)transform.position + SlamHitboxOffset;
@@ -308,10 +295,8 @@ public class Player : MonoBehaviour
         nextSlamTime = Time.time + SlamCooldown;
         rb2d.linearVelocity = Vector2.zero;
 
-        // the ball may be standing on an enemy now: no damage to the player right after landing
         GiveGrace(SlamLandGrace);
 
-        // last hit with the hitbox + damage every enemy in the radius (once each, enemies already hit by the dive are skipped)
         SlamHitboxDamage();
         foreach (var col in Physics2D.OverlapCircleAll(transform.position, SlamRadius))
         {
@@ -320,7 +305,6 @@ public class Player : MonoBehaviour
         }
         slamHit.Clear();
 
-        // shockwave = the VFX prefab from Gamemanager (index 2). The generated ring is only a fallback.
         bool vfxSpawned = Gamemanager.instance != null
             && Gamemanager.instance.ApplyVFX(SlamVFXIndex, transform.position) != null;
         if (!vfxSpawned) ShockwaveRing.Spawn(transform.position, SlamRadius, SlamRingColor);
@@ -333,34 +317,33 @@ public class Player : MonoBehaviour
         Gizmos.color = new Color(1f, 0.6f, 0.2f, 0.8f);
         Gizmos.DrawWireSphere(transform.position, SlamRadius);
         Gizmos.color = new Color(1f, 0.1f, 0.1f, 0.9f);
-        Gizmos.DrawWireCube((Vector2)transform.position + SlamHitboxOffset, SlamHitboxSize);   // slam hitbox
+        Gizmos.DrawWireCube((Vector2)transform.position + SlamHitboxOffset, SlamHitboxSize);
     }
 
     private void Walk(bool grounded, bool wall)
     {
-        // Just got hit: let the bounce fly, don't steer yet
+
         if (Time.time < controlLockUntil) { rb2d.angularVelocity = 0f; return; }
 
         float input = moveInput;
-        // Don't push into a wall while airborne (prevents wall climbing / sticking)
+
         if (wall && !grounded && input * wallNormalX < 0f) input = 0f;
 
-        // still counts as "on the ground" for a split second, so tiny bumps do not break walking
         bool onGround = grounded
             || (Time.time - lastGroundedTime < 0.08f && Time.time - lastJumpTime > 0.15f);
 
         if (onGround)
         {
-            // GROUND = normal character: speed is set directly (instant start, instant stop)
+
             Vector2 v = rb2d.linearVelocity;
             v.x = input * MoveSpeed + platformVelocity.x;
-            // stick to platforms that move up / down
+
             if (Mathf.Abs(platformVelocity.y) > 0.01f && v.y <= platformVelocity.y + 0.1f) v.y = platformVelocity.y;
             rb2d.linearVelocity = v;
         }
         else if (Mathf.Abs(input) > 0.01f)
         {
-            // AIR = physics: only add a force, momentum is kept
+
             float vx = rb2d.linearVelocity.x;
             bool belowMax = Mathf.Abs(vx) < MaxAirSpeed;
             bool turningAround = vx * input < 0f;
@@ -388,7 +371,7 @@ public class Player : MonoBehaviour
         v.y = 0f;
         rb2d.linearVelocity = v;
 
-        DetachFromPlatform();   // jump off = un-parent first
+        DetachFromPlatform();
         rb2d.AddForce(Vector2.up * JumpForce, ForceMode2D.Impulse);
         lastJumpTime = Time.time;
         AudioManager.Instance.PlayJump();
@@ -449,17 +432,15 @@ public class Player : MonoBehaviour
         foreach (var col in GetComponents<Collider2D>()) col.sharedMaterial = m;
     }
 
-    // ---------- Visual: sprite lives in a child and rolls with the movement ----------
     private void SetupVisual()
     {
-        // 1) You already made a child with a SpriteRenderer and assigned it -> use it
+
         if (spriteRenderer != null && spriteRenderer.gameObject != gameObject)
         {
             visual = spriteRenderer.transform;
             return;
         }
 
-        // 2) Sprite is on the player root (the default prefab) -> move it into a child
         var rootSr = GetComponent<SpriteRenderer>();
         if (rootSr == null)
         {
@@ -484,7 +465,7 @@ public class Player : MonoBehaviour
         if (rootSr.drawMode != SpriteDrawMode.Simple) sr.size = rootSr.size;
         sr.maskInteraction = rootSr.maskInteraction;
 
-        rootSr.enabled = false;   // the root no longer draws, the child does
+        rootSr.enabled = false;
         spriteRenderer = sr;
         visual = child.transform;
     }
@@ -493,9 +474,8 @@ public class Player : MonoBehaviour
     {
         if (!RollVisual || visual == null || rb2d == null) return;
 
-        // rolling right = clockwise. angle per second = speed / radius
         float vx = rb2d.linearVelocity.x;
-        if (Mathf.Abs(vx) < 0.05f) return;   // no tiny creeping rotation
+        if (Mathf.Abs(vx) < 0.05f) return;
         float spin = -vx / ballRadius * Mathf.Rad2Deg * RollMultiplier;
         spin = Mathf.Clamp(spin, -MaxSpinSpeed, MaxSpinSpeed);
         visual.Rotate(0f, 0f, spin * Time.deltaTime);
