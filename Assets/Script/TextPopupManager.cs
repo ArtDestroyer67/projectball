@@ -77,7 +77,7 @@ public class TextPopupManager : MonoBehaviour
         Entry e;
         if (!entries.TryGetValue(id, out e) || e.text == null)
         {
-            Debug.LogWarning("TextPopupManager: no text object for id '" + id + "'. Run Tools > Text Popup > Build Popup Texts In Open Scene.");
+            Debug.LogWarning("TextPopupManager: no text object for id '" + id + "'.");
             return;
         }
 

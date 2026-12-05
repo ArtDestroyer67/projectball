@@ -20,8 +20,6 @@ public class BossController : MonoBehaviour
     public float bodyBobAmount = 0.25f;
 
     [Header("Dialogue")]
-    [Tooltip("The boss's own dialogue box, built in the scene so you can restyle it in the viewport " +
-             "(Tools > Ball > Boss > Create Editable Boss Dialogue Canvas). Empty = the shared dialogue box.")]
     public DialogueManager dialogueUI;
     public DialogueLine[] Dialogue;
 
@@ -57,7 +55,7 @@ public class BossController : MonoBehaviour
         if (rightHand != null) rightHand.Died += OnHandDied;
         if (healthBar == null) healthBar = FindFirstObjectByType<BossHealthBar>();
         if (healthBar != null) healthBar.Init(bossName, leftHand, rightHand);
-        else Debug.LogWarning("BossController: no BossHealthBar in the scene. Run Tools > Boss Health Bar > Build In Open Scene.", this);
+        else Debug.LogWarning("BossController: no BossHealthBar in the scene.", this);
     }
 
     private void Update()

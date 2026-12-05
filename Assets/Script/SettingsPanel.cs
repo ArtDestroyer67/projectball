@@ -7,7 +7,7 @@ public class SettingsPanel : MonoBehaviour
 
     public System.Action onProgressReset;
 
-    [Header("Parts (filled in by Tools > Ball > Create Main Menu UI / Create Settings Panel; they are normal scene objects: move, recolour, replace them)")]
+    [Header("Parts")]
     public Slider masterSlider;
     public Slider musicSlider;
     public Slider sfxSlider;
