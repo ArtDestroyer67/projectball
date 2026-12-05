@@ -149,10 +149,9 @@ public static class BallUISetup
             new Vector2(-250, -340), new Vector2(420, 120), new Color(0.85f, 0.5f, 0.1f, 1f), font);
         var menuE = UIBuilder.MakeTMPButton(p, "Menu Button", "Main Menu", Center,
             new Vector2(250, -340), new Vector2(420, 120), new Color(0.35f, 0.35f, 0.42f, 1f), font);
-        // Next Stage: hidden until the player wins and Gamemanager.nextSceneName is set
+        // Next Stage: kept ACTIVE so you can see / move / edit it. UIManager only hides it when there is no next scene
         var nextE = UIBuilder.MakeTMPButton(p, "Next Button", "Next Stage", Center,
             new Vector2(0, -340), new Vector2(420, 120), new Color(0.2f, 0.65f, 0.3f, 1f), font);
-        nextE.gameObject.SetActive(false);
         ui.nextStageButton = nextE;
 
         ui.pausePanel.SetActive(false);

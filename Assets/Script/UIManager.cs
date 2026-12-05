@@ -35,6 +35,8 @@ public class UIManager : MonoBehaviour
     public TMP_Text resultTMP;
     [Tooltip("Shown on the win panel only when Gamemanager.nextSceneName is set. Empty = built automatically")]
     public Button nextStageButton;
+    [Tooltip("Always show the Next Stage button (for placing / testing it). OFF = only after a win when Gamemanager.nextSceneName is set")]
+    public bool alwaysShowNextButton = false;
     public Text resultText;
 
     [Header("Result panel pieces (3 stars)")]
@@ -166,7 +168,6 @@ public class UIManager : MonoBehaviour
         // only add a listener when the editor tool did not already wire one
         if (nextStageButton.onClick.GetPersistentEventCount() == 0)
             nextStageButton.onClick.AddListener(OnNextStageClicked);
-        nextStageButton.gameObject.SetActive(false);
     }
 
     // Win + a next scene set -> Restart | Next Stage | Main Menu. Otherwise Restart | Main Menu.
@@ -174,11 +175,12 @@ public class UIManager : MonoBehaviour
     {
         if (nextStageButton == null || endPanel == null) return;
 
-        bool show = gm.isEndGame && gm.isWin && gm.HasNextStage;
+        bool show = alwaysShowNextButton || (gm.isEndGame && gm.isWin && gm.HasNextStage);
         int layout = show ? 1 : 0;
-        if (nextStageButton.gameObject.activeSelf != show) nextStageButton.gameObject.SetActive(show);
+        // Only act when the state changes, so you can still enable / edit the button by hand while playing
         if (layout == nextLayout) return;
         nextLayout = layout;
+        nextStageButton.gameObject.SetActive(show);
 
         foreach (var b in endPanel.GetComponentsInChildren<Button>(true))
         {
