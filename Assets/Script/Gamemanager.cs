@@ -30,6 +30,8 @@ public class Gamemanager : MonoBehaviour
 
     [Header("Scenes")]
     public string menuSceneName = "MainMenu";
+    [Tooltip("Scene the \"Next Stage\" button on the win panel loads (must be in Build Settings). Empty = no Next Stage button")]
+    public string nextSceneName = "";
 
     public float ElapsedTime { get; private set; }
     public int GemsTotal { get; private set; }
@@ -201,6 +203,23 @@ public class Gamemanager : MonoBehaviour
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(menuSceneName);
+    }
+
+    // True when this level has a valid next scene -> the win panel shows the Next Stage button
+    public bool HasNextStage
+    {
+        get { return !string.IsNullOrEmpty(nextSceneName) && Application.CanStreamedLevelBeLoaded(nextSceneName); }
+    }
+
+    public void GoToNextStage()
+    {
+        if (!HasNextStage)
+        {
+            Debug.LogWarning("Gamemanager: next scene \"" + nextSceneName + "\" is empty or not in Build Settings");
+            return;
+        }
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(nextSceneName);
     }
 
     public void Restart()

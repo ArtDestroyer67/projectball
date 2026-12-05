@@ -33,6 +33,8 @@ public class UIManager : MonoBehaviour
     public GameObject pausePanel;   // มีปุ่ม Resume + Restart
     public GameObject endPanel;     // ข้อความ Win/Lose + ปุ่ม Restart
     public TMP_Text resultTMP;
+    [Tooltip("Shown on the win panel only when Gamemanager.nextSceneName is set. Empty = built automatically")]
+    public Button nextStageButton;
     public Text resultText;
 
     [Header("Result panel pieces (3 stars)")]
@@ -143,6 +145,49 @@ public class UIManager : MonoBehaviour
         }
 
         if (endPanel != null && resultStars[0] == null) BuildResultPanel();
+        if (endPanel != null) SetupNextButton();
+    }
+
+    // ---------- Next Stage button (win panel) ----------
+    private int nextLayout = -1;   // -1 = not laid out yet, 0 = two buttons, 1 = three buttons
+
+    private void SetupNextButton()
+    {
+        if (nextStageButton == null)
+        {
+            var found = endPanel.transform.Find("Next Button");
+            if (found != null) nextStageButton = found.GetComponent<Button>();
+        }
+        if (nextStageButton == null)
+        {
+            nextStageButton = UIBuilder.MakeTMPButton(endPanel.transform, "Next Button", "Next Stage", Center,
+                new Vector2(0, -340), new Vector2(420, 120), new Color(0.2f, 0.65f, 0.3f, 1f), font);
+        }
+        // only add a listener when the editor tool did not already wire one
+        if (nextStageButton.onClick.GetPersistentEventCount() == 0)
+            nextStageButton.onClick.AddListener(OnNextStageClicked);
+        nextStageButton.gameObject.SetActive(false);
+    }
+
+    // Win + a next scene set -> Restart | Next Stage | Main Menu. Otherwise Restart | Main Menu.
+    private void UpdateNextButton(Gamemanager gm)
+    {
+        if (nextStageButton == null || endPanel == null) return;
+
+        bool show = gm.isEndGame && gm.isWin && gm.HasNextStage;
+        int layout = show ? 1 : 0;
+        if (nextStageButton.gameObject.activeSelf != show) nextStageButton.gameObject.SetActive(show);
+        if (layout == nextLayout) return;
+        nextLayout = layout;
+
+        foreach (var b in endPanel.GetComponentsInChildren<Button>(true))
+        {
+            var rt = b.GetComponent<RectTransform>();
+            float y = rt.anchoredPosition.y;
+            if (b == nextStageButton) rt.anchoredPosition = new Vector2(0f, y);
+            else if (b.name == "Menu Button") rt.anchoredPosition = new Vector2(layout == 1 ? 460f : 250f, y);
+            else rt.anchoredPosition = new Vector2(layout == 1 ? -460f : -250f, y);
+        }
     }
 
     private void BuildResultPanel()
@@ -214,6 +259,7 @@ public class UIManager : MonoBehaviour
 
         if (pausePanel != null) pausePanel.SetActive(gm.isPaused && !gm.isEndGame);
         if (endPanel != null)   endPanel.SetActive(gm.isEndGame);
+        UpdateNextButton(gm);
 
         if (gm.isEndGame)
         {
@@ -290,4 +336,5 @@ public class UIManager : MonoBehaviour
     public void OnResumeClicked()  { if (Gamemanager.instance != null) Gamemanager.instance.Resume(); }
     public void OnRestartClicked() { if (Gamemanager.instance != null) Gamemanager.instance.Restart(); }
     public void OnMenuClicked()    { if (Gamemanager.instance != null) Gamemanager.instance.GoToMenu(); }
+    public void OnNextStageClicked() { if (Gamemanager.instance != null) Gamemanager.instance.GoToNextStage(); }
 }

@@ -14,7 +14,7 @@ using UnityEngine.UI;
 // Creates (as normal, editable objects, all TextMeshPro) a Canvas with:
 //   hearts, score, gem counter (icon + text), timer, pause button,
 //   pause panel (Resume / Restart / Main Menu),
-//   end panel (WIN/LOSE, 3 result stars + goal lines, time + best time, Restart / Main Menu)
+//   end panel (WIN/LOSE, 3 result stars + goal lines, time + best time, Restart / Next Stage / Main Menu)
 // + Gamemanager, AudioManager and EventSystem if the scene has none.
 public static class BallUISetup
 {
@@ -149,6 +149,11 @@ public static class BallUISetup
             new Vector2(-250, -340), new Vector2(420, 120), new Color(0.85f, 0.5f, 0.1f, 1f), font);
         var menuE = UIBuilder.MakeTMPButton(p, "Menu Button", "Main Menu", Center,
             new Vector2(250, -340), new Vector2(420, 120), new Color(0.35f, 0.35f, 0.42f, 1f), font);
+        // Next Stage: hidden until the player wins and Gamemanager.nextSceneName is set
+        var nextE = UIBuilder.MakeTMPButton(p, "Next Button", "Next Stage", Center,
+            new Vector2(0, -340), new Vector2(420, 120), new Color(0.2f, 0.65f, 0.3f, 1f), font);
+        nextE.gameObject.SetActive(false);
+        ui.nextStageButton = nextE;
 
         ui.pausePanel.SetActive(false);
         ui.endPanel.SetActive(false);
@@ -160,6 +165,7 @@ public static class BallUISetup
         UnityEventTools.AddPersistentListener(menuP.onClick, ui.OnMenuClicked);
         UnityEventTools.AddPersistentListener(restartE.onClick, ui.OnRestartClicked);
         UnityEventTools.AddPersistentListener(menuE.onClick, ui.OnMenuClicked);
+        UnityEventTools.AddPersistentListener(nextE.onClick, ui.OnNextStageClicked);
         EditorUtility.SetDirty(ui);
 
         // 8) EventSystem (buttons need it)
