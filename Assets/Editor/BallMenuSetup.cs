@@ -53,6 +53,40 @@ public static class BallMenuSetup
         PutFirstInBuildSettings(MenuScenePath);
     }
 
+    [MenuItem("Tools/Ball/Create Settings Panel in Current Scene")]
+    public static void CreateSettingsPanelInCurrentScene()
+    {
+        var menu = Object.FindFirstObjectByType<MainMenu>();
+        if (menu == null || menu.playButton == null)
+        {
+            EditorUtility.DisplayDialog("No main menu", "Create the menu first: Tools > Ball > Create Main Menu UI in Current Scene.", "OK");
+            return;
+        }
+        var existing = menu.settingsPanel != null ? menu.settingsPanel : menu.GetComponentInChildren<SettingsPanel>(true);
+        if (existing != null && !EditorUtility.DisplayDialog("Settings panel already here",
+                "The menu already has a Settings Panel.\nCreating it again DELETES it (and every change you made to it).\n\nCreate it again?",
+                "Delete and recreate", "Cancel"))
+        {
+            Selection.activeGameObject = existing.gameObject;
+            return;
+        }
+        if (existing != null) Undo.DestroyObjectImmediate(existing.gameObject);
+        AddSettingsPanel(menu);
+        Selection.activeGameObject = menu.settingsPanel.gameObject;
+        Debug.Log("[Ball] Settings Panel created under the menu canvas (hidden). Tick it on in the Hierarchy to edit it, then Ctrl+S.");
+    }
+
+    static void AddSettingsPanel(MainMenu menu)
+    {
+        var canvas = menu.playButton.GetComponentInParent<Canvas>();
+        if (canvas == null) return;
+        var panel = SettingsPanel.Create(canvas.rootCanvas.transform);
+        Undo.RegisterCreatedObjectUndo(panel.gameObject, "Create Settings Panel");
+        menu.settingsPanel = panel;
+        EditorUtility.SetDirty(menu);
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+    }
+
     // The scene you built the menu in becomes the first scene of the game (scene 0 in Build Settings)
     static void MakeCurrentSceneTheMenu()
     {
@@ -78,6 +112,7 @@ public static class BallMenuSetup
         UnityEventTools.AddPersistentListener(menu.playButton.onClick, menu.OnPlayClicked);
         UnityEventTools.AddPersistentListener(menu.settingsButton.onClick, menu.OnSettingsClicked);
         UnityEventTools.AddPersistentListener(menu.quitButton.onClick, menu.OnQuitClicked);
+        AddSettingsPanel(menu);
 
         // a camera is needed so the screen is not "No cameras rendering"
         if (Camera.main == null && Object.FindFirstObjectByType<Camera>() == null)

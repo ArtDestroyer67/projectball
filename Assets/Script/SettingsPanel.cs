@@ -10,28 +10,37 @@ public class SettingsPanel : MonoBehaviour
     // called after "reset progress" so the screen behind (main menu) can refresh its texts
     public System.Action onProgressReset;
 
-    private Slider masterSlider, musicSlider, sfxSlider;
-    private Text masterValue, musicValue, sfxValue;
+    [Header("Parts (filled in by Tools > Ball > Create Main Menu UI / Create Settings Panel; they are normal scene objects: move, recolour, replace them)")]
+    public Slider masterSlider;
+    public Slider musicSlider;
+    public Slider sfxSlider;
+    public Text masterValue, musicValue, sfxValue;
+    public Button fullscreenButton;
+    public Button resetButton;
+    public Button closeButton;
+
     private Text fullscreenLabel, resetLabel;
-    private Button closeButton;
+    private bool wired;
     private bool resetArmed;
     private float resetArmedUntil;
     private float lastPreview;
 
     public bool IsOpen { get { return gameObject.activeSelf; } }
 
+    // Builds the panel as REAL child objects (works in the editor too, so you can edit it).
     public static SettingsPanel Create(Transform canvasRoot)
     {
         var rt = UIBuilder.NewRect("Settings Panel", canvasRoot);
         UIBuilder.Stretch(rt);
         var panel = rt.gameObject.AddComponent<SettingsPanel>();
-        panel.Build();
+        panel.BuildDefault();
         rt.gameObject.SetActive(false);
         return panel;
     }
 
     public void Open()
     {
+        EnsureWired();
         gameObject.SetActive(true);
         transform.SetAsLastSibling();   // above everything else on the canvas
         resetArmed = false;
@@ -57,16 +66,26 @@ public class SettingsPanel : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- build
-    private void Build()
+    // Default look: pure white, matching the main menu. Only creates objects; EnsureWired() connects them.
+    public void BuildDefault()
     {
+        // start clean (also used to rebuild a panel in the editor)
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            var child = transform.GetChild(i).gameObject;
+            if (Application.isPlaying) Destroy(child); else DestroyImmediate(child);
+        }
+
         var center = new Vector2(0.5f, 0.5f);
         var root = (RectTransform)transform;
+        var ink = new Color(0.17f, 0.17f, 0.17f);
+        var btnColor = new Color(0.93f, 0.93f, 0.93f, 1f);
 
-        // dark overlay (also blocks clicks on the menu behind)
+        // overlay (also blocks clicks on the menu behind)
         var dimRt = UIBuilder.NewRect("Dim", root);
         UIBuilder.Stretch(dimRt);
         var dim = dimRt.gameObject.AddComponent<Image>();
-        dim.color = new Color(0f, 0f, 0f, 0.78f);
+        dim.color = new Color(1f, 1f, 1f, 0.85f);
 
         // window
         var boxRt = UIBuilder.NewRect("Window", root);
@@ -74,51 +93,74 @@ public class SettingsPanel : MonoBehaviour
         boxRt.anchoredPosition = Vector2.zero;
         boxRt.sizeDelta = new Vector2(1000, 980);
         var box = boxRt.gameObject.AddComponent<Image>();
-        box.color = new Color(0.11f, 0.08f, 0.1f, 0.98f);
+        box.color = Color.white;
         var outline = boxRt.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0.85f, 0.15f, 0.15f, 1f);
-        outline.effectDistance = new Vector2(4, -4);
+        outline.effectColor = new Color(0.17f, 0.17f, 0.17f, 1f);
+        outline.effectDistance = new Vector2(3, -3);
 
-        var title = UIBuilder.MakeText(boxRt, "Title", "SETTINGS", 90, TextAnchor.MiddleCenter,
-            center, new Vector2(0, 395), new Vector2(800, 120));
-        title.color = new Color(0.95f, 0.2f, 0.2f);
+        MakeLabel(boxRt, "Title", "SETTINGS", 90, TextAnchor.MiddleCenter, new Vector2(0, 395), new Vector2(800, 120), ink);
 
-        masterSlider = MakeRow(boxRt, "Master", "MASTER", 235, out masterValue, v => { GameSettings.Master = v; Refresh(); Preview(); });
-        musicSlider  = MakeRow(boxRt, "Music",  "MUSIC",  105, out musicValue,  v => { GameSettings.Music = v;  Refresh(); });
-        sfxSlider    = MakeRow(boxRt, "Sfx",    "SFX",    -25, out sfxValue,    v => { GameSettings.Sfx = v;    Refresh(); Preview(); });
+        masterSlider = MakeRow(boxRt, "Master", "MASTER", 235, out masterValue);
+        musicSlider  = MakeRow(boxRt, "Music",  "MUSIC",  105, out musicValue);
+        sfxSlider    = MakeRow(boxRt, "Sfx",    "SFX",    -25, out sfxValue);
 
-        var fs = UIBuilder.MakeButton(boxRt, "Fullscreen Button", "", center, new Vector2(0, -145),
-            new Vector2(640, 100), new Color(0.25f, 0.4f, 0.7f, 1f));
-        fullscreenLabel = fs.GetComponentInChildren<Text>();
-        fs.onClick.AddListener(() =>
+        fullscreenButton = UIBuilder.MakeButton(boxRt, "Fullscreen Button", "FULLSCREEN", center, new Vector2(0, -145), new Vector2(640, 100), btnColor);
+        resetButton = UIBuilder.MakeButton(boxRt, "Reset Progress Button", "RESET PROGRESS", center, new Vector2(0, -260), new Vector2(640, 100), btnColor);
+        closeButton = UIBuilder.MakeButton(boxRt, "Close Button", "CLOSE", center, new Vector2(0, -380), new Vector2(640, 100), btnColor);
+
+        foreach (var t in boxRt.GetComponentsInChildren<Text>(true))
         {
-            AudioManager.Instance.PlayClick();
-            GameSettings.Fullscreen = !GameSettings.Fullscreen;
-            Refresh();
-        });
-
-        var reset = UIBuilder.MakeButton(boxRt, "Reset Progress Button", "", center, new Vector2(0, -260),
-            new Vector2(640, 100), new Color(0.6f, 0.18f, 0.18f, 1f));
-        resetLabel = reset.GetComponentInChildren<Text>();
-        reset.onClick.AddListener(OnResetClicked);
-
-        closeButton = UIBuilder.MakeButton(boxRt, "Close Button", "CLOSE", center, new Vector2(0, -380),
-            new Vector2(640, 100), new Color(0.2f, 0.65f, 0.3f, 1f));
-        closeButton.onClick.AddListener(() => { AudioManager.Instance.PlayClick(); Close(); });
+            t.color = ink;
+            var sh = t.GetComponent<Shadow>();
+            if (sh != null) { if (Application.isPlaying) Destroy(sh); else DestroyImmediate(sh); }
+        }
     }
 
-    private Slider MakeRow(Transform parent, string id, string label, float y, out Text valueText,
-        UnityEngine.Events.UnityAction<float> onChanged)
+    // Connects the sliders / buttons (once). Works for a panel built by code and for one you edited in the scene.
+    private void EnsureWired()
+    {
+        if (wired) return;
+        wired = true;
+
+        if (masterSlider != null) masterSlider.onValueChanged.AddListener(v => { GameSettings.Master = v; Refresh(); Preview(); });
+        if (musicSlider != null)  musicSlider.onValueChanged.AddListener(v => { GameSettings.Music = v; Refresh(); });
+        if (sfxSlider != null)    sfxSlider.onValueChanged.AddListener(v => { GameSettings.Sfx = v; Refresh(); Preview(); });
+
+        if (fullscreenButton != null)
+        {
+            fullscreenLabel = fullscreenButton.GetComponentInChildren<Text>();
+            fullscreenButton.onClick.AddListener(() =>
+            {
+                AudioManager.Instance.PlayClick();
+                GameSettings.Fullscreen = !GameSettings.Fullscreen;
+                Refresh();
+            });
+        }
+        if (resetButton != null)
+        {
+            resetLabel = resetButton.GetComponentInChildren<Text>();
+            resetButton.onClick.AddListener(OnResetClicked);
+        }
+        if (closeButton != null)
+            closeButton.onClick.AddListener(() => { AudioManager.Instance.PlayClick(); Close(); });
+    }
+
+    private static Text MakeLabel(Transform parent, string name, string text, int size, TextAnchor align,
+        Vector2 pos, Vector2 sizeDelta, Color color)
+    {
+        var t = UIBuilder.MakeText(parent, name, text, size, align, new Vector2(0.5f, 0.5f), pos, sizeDelta);
+        t.color = color;
+        return t;
+    }
+
+    private Slider MakeRow(Transform parent, string id, string label, float y, out Text valueText)
     {
         var center = new Vector2(0.5f, 0.5f);
-        var l = UIBuilder.MakeText(parent, id + " Label", label, 48, TextAnchor.MiddleLeft,
-            center, new Vector2(-330, y), new Vector2(300, 80));
-        l.color = new Color(1f, 0.9f, 0.85f);
+        MakeLabel(parent, id + " Label", label, 48, TextAnchor.MiddleLeft, new Vector2(-330, y), new Vector2(300, 80), new Color(0.17f, 0.17f, 0.17f));
 
         var slider = MakeSlider(parent, id + " Slider", new Vector2(60, y), new Vector2(420, 60));
         valueText = UIBuilder.MakeText(parent, id + " Value", "100%", 44, TextAnchor.MiddleRight,
             center, new Vector2(360, y), new Vector2(150, 80));
-        slider.onValueChanged.AddListener(onChanged);
         return slider;
     }
 
@@ -135,7 +177,7 @@ public class SettingsPanel : MonoBehaviour
         bgRt.anchorMax = new Vector2(1f, 0.7f);
         bgRt.offsetMin = bgRt.offsetMax = Vector2.zero;
         var bg = bgRt.gameObject.AddComponent<Image>();
-        bg.color = new Color(0.25f, 0.22f, 0.25f, 1f);
+        bg.color = new Color(0.85f, 0.85f, 0.85f, 1f);
 
         var fillAreaRt = UIBuilder.NewRect("Fill Area", rt);
         fillAreaRt.anchorMin = new Vector2(0f, 0.3f);
@@ -147,7 +189,7 @@ public class SettingsPanel : MonoBehaviour
         fillRt.anchorMax = new Vector2(0f, 1f);
         fillRt.sizeDelta = new Vector2(16f, 0f);
         var fill = fillRt.gameObject.AddComponent<Image>();
-        fill.color = new Color(0.9f, 0.2f, 0.2f, 1f);
+        fill.color = new Color(0.17f, 0.17f, 0.17f, 1f);
 
         var slideRt = UIBuilder.NewRect("Handle Slide Area", rt);
         UIBuilder.Stretch(slideRt);
@@ -158,7 +200,7 @@ public class SettingsPanel : MonoBehaviour
         handleRt.anchorMax = new Vector2(0f, 1f);
         handleRt.sizeDelta = new Vector2(32f, 0f);
         var handle = handleRt.gameObject.AddComponent<Image>();
-        handle.color = Color.white;
+        handle.color = new Color(0.17f, 0.17f, 0.17f, 1f);
 
         var slider = rt.gameObject.AddComponent<Slider>();
         slider.fillRect = fillRt;
@@ -176,16 +218,18 @@ public class SettingsPanel : MonoBehaviour
     // set the controls from the saved values (without firing the change events)
     private void Refresh()
     {
-        if (masterSlider == null) return;
-        masterSlider.SetValueWithoutNotify(GameSettings.Master);
-        musicSlider.SetValueWithoutNotify(GameSettings.Music);
-        sfxSlider.SetValueWithoutNotify(GameSettings.Sfx);
-        masterValue.text = Mathf.RoundToInt(GameSettings.Master * 100f) + "%";
-        musicValue.text = Mathf.RoundToInt(GameSettings.Music * 100f) + "%";
-        sfxValue.text = Mathf.RoundToInt(GameSettings.Sfx * 100f) + "%";
-        fullscreenLabel.text = "FULLSCREEN:  " + (GameSettings.Fullscreen ? "ON" : "OFF");
-        resetLabel.text = resetArmed ? "PRESS AGAIN TO CONFIRM" : "RESET PROGRESS";
-        resetLabel.fontSize = resetArmed ? 38 : 40;
+        if (masterSlider != null) masterSlider.SetValueWithoutNotify(GameSettings.Master);
+        if (musicSlider != null) musicSlider.SetValueWithoutNotify(GameSettings.Music);
+        if (sfxSlider != null) sfxSlider.SetValueWithoutNotify(GameSettings.Sfx);
+        if (masterValue != null) masterValue.text = Mathf.RoundToInt(GameSettings.Master * 100f) + "%";
+        if (musicValue != null) musicValue.text = Mathf.RoundToInt(GameSettings.Music * 100f) + "%";
+        if (sfxValue != null) sfxValue.text = Mathf.RoundToInt(GameSettings.Sfx * 100f) + "%";
+        if (fullscreenLabel != null) fullscreenLabel.text = "FULLSCREEN:  " + (GameSettings.Fullscreen ? "ON" : "OFF");
+        if (resetLabel != null)
+        {
+            resetLabel.text = resetArmed ? "PRESS AGAIN TO CONFIRM" : "RESET PROGRESS";
+            resetLabel.fontSize = resetArmed ? 38 : 40;
+        }
     }
 
     // short click so the player hears the new SFX / master volume
@@ -210,7 +254,7 @@ public class SettingsPanel : MonoBehaviour
         LevelProgress.ResetAll();
         AudioManager.Instance.PlayDamage();
         Refresh();
-        resetLabel.text = "PROGRESS RESET";
+        if (resetLabel != null) resetLabel.text = "PROGRESS RESET";
         if (onProgressReset != null) onProgressReset();
     }
 }

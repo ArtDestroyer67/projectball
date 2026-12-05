@@ -52,7 +52,8 @@ public class MainMenu : MonoBehaviour
         return fallback;
     }
 
-    private SettingsPanel settingsPanel;
+    [Tooltip("Your editable Settings Panel (a normal object under the menu canvas). Empty = found by name, or built when Settings is pressed")]
+    public SettingsPanel settingsPanel;
     private static readonly Vector2 ButtonSize = new Vector2(520, 120);
     private static readonly Color SettingsColor = new Color(0.25f, 0.4f, 0.7f, 1f);
 
@@ -66,6 +67,16 @@ public class MainMenu : MonoBehaviour
 
     private void Start()
     {
+        if (settingsPanel == null && playButton != null)
+        {
+            var c = playButton.GetComponentInParent<Canvas>();
+            if (c != null) settingsPanel = c.rootCanvas.GetComponentInChildren<SettingsPanel>(true);
+        }
+        if (settingsPanel != null)
+        {
+            settingsPanel.onProgressReset = RefreshBest;
+            settingsPanel.gameObject.SetActive(false);   // you may leave it ticked on while editing
+        }
         RefreshBest();
     }
 
@@ -206,7 +217,8 @@ public class MainMenu : MonoBehaviour
         {
             var canvas = (settingsButton != null ? settingsButton : playButton).GetComponentInParent<Canvas>();
             if (canvas == null) return;
-            settingsPanel = SettingsPanel.Create(canvas.rootCanvas.transform);
+            settingsPanel = canvas.rootCanvas.GetComponentInChildren<SettingsPanel>(true);
+            if (settingsPanel == null) settingsPanel = SettingsPanel.Create(canvas.rootCanvas.transform);
             settingsPanel.onProgressReset = RefreshBest;
         }
         settingsPanel.Open();
