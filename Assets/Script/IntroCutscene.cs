@@ -99,15 +99,20 @@ public class IntroCutscene : MonoBehaviour
     {
         yield return Fade(fadeGroup, 1f, 0f, fadeTime);   // black -> visible
 
-        foreach (var slide in slides)
+        for (int i = 0; i < slides.Length; i++)
         {
+            var slide = slides[i];
+            var next = i + 1 < slides.Length ? slides[i + 1] : null;
             slideImage.sprite = slide.image;
             slideImage.enabled = slide.image != null;
             storyText.text = "";
 
-            // no sprite = no fade (text just shows instantly)
-            bool useFade = !fadeOnlyWithSprite || slide.image != null;
-            if (useFade) yield return Fade(slideGroup, 0f, 1f, fadeTime);
+            // Fade only when a sprite is involved:
+            //  fade IN  : this slide has a sprite
+            //  fade OUT : the NEXT slide has a sprite (next is text-only = hard cut, no fade)
+            bool fadeIn = !fadeOnlyWithSprite || slide.image != null;
+            bool fadeOut = !fadeOnlyWithSprite || (next != null && next.image != null);
+            if (fadeIn) yield return Fade(slideGroup, slideGroup.alpha, 1f, fadeTime);
             else slideGroup.alpha = 1f;
 
             string full = slide.text ?? "";
@@ -127,8 +132,8 @@ public class IntroCutscene : MonoBehaviour
             }
 
             yield return new WaitForSecondsRealtime(slide.holdTime);
-            if (useFade) yield return Fade(slideGroup, 1f, 0f, fadeTime);
-            else slideGroup.alpha = 0f;
+            if (fadeOut) yield return Fade(slideGroup, 1f, 0f, fadeTime);
+            // else: keep it visible, the next slide swaps in instantly (the last slide is covered by Leave's fade)
         }
 
         yield return Leave();
