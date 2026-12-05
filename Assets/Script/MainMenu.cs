@@ -2,7 +2,9 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Main menu: scrolling seamless background + Play / Quit.
+// Main menu: scrolling seamless background + Play / Settings / Quit.
+//   Play      -> Level Select scene (levels unlock one by one)
+//   Settings  -> volume sliders, fullscreen, reset progress
 // Easy use:
 //   - Open the scene "MainMenu" and press Play  (the default UI builds itself), or
 //   - Add an empty GameObject with this script to any scene, or
@@ -12,8 +14,10 @@ public class MainMenu : MonoBehaviour
     private const string CanvasName = "Main Menu Canvas";
 
     [Header("Scenes")]
-    public string levelSceneName = "Level01";
-    [Tooltip("Cutscene scene shown when Play is pressed. Empty (or not in Build Settings) = go straight to the level")]
+    public string levelSceneName = "Level1";
+    [Tooltip("Scene opened by Play. Empty (or not in Build Settings) = old behaviour: intro cutscene, then the level")]
+    public string levelSelectSceneName = "LevelSelect";
+    [Tooltip("Only used when there is no level select scene: cutscene shown when Play is pressed")]
     public string introSceneName = "Intro";
 
     [Header("Texts")]
@@ -33,17 +37,52 @@ public class MainMenu : MonoBehaviour
     public Text titleText;
     public Button playButton;
     public Button quitButton;
+    public Button settingsButton;
     public Text bestText;
+
+    private SettingsPanel settingsPanel;
+    private static readonly Vector2 ButtonSize = new Vector2(520, 120);
+    private static readonly Color SettingsColor = new Color(0.25f, 0.4f, 0.7f, 1f);
 
     private void Awake()
     {
         Time.timeScale = 1f;
+        AudioManager.Instance.PlayBgm();   // the menu has its own music
         if (autoBuildUI && playButton == null) BuildDefaultUI(true);
+        EnsureSettingsButton();
     }
 
     private void Start()
     {
         RefreshBest();
+    }
+
+    // The menu saved in the scene was built before the Settings button existed:
+    // add the button at runtime and re-space Play / Settings / Quit. (A freshly built menu already has it.)
+    private void EnsureSettingsButton()
+    {
+        if (settingsButton != null || playButton == null) return;
+
+        var playRt = (RectTransform)playButton.transform;
+        settingsButton = UIBuilder.MakeButton(playRt.parent, "Settings Button", "SETTINGS", playRt.anchorMin,
+            Vector2.zero, ButtonSize, SettingsColor);
+        settingsButton.onClick.AddListener(OnSettingsClicked);
+        LayoutButtons();
+    }
+
+    private void LayoutButtons()
+    {
+        PlaceButton(playButton, 0, -20);
+        PlaceButton(settingsButton, 0, -155);
+        PlaceButton(quitButton, 0, -290);
+    }
+
+    private static void PlaceButton(Button b, float x, float y)
+    {
+        if (b == null) return;
+        var rt = (RectTransform)b.transform;
+        rt.sizeDelta = ButtonSize;
+        rt.anchoredPosition = new Vector2(x, y);
     }
 
     private void Update()
@@ -104,9 +143,11 @@ public class MainMenu : MonoBehaviour
 
         // 4) Buttons
         playButton = UIBuilder.MakeButton(root, "Play Button", "PLAY", center,
-            new Vector2(0, -40), new Vector2(520, 140), new Color(0.2f, 0.65f, 0.3f, 1f));
+            new Vector2(0, -20), ButtonSize, new Color(0.2f, 0.65f, 0.3f, 1f));
+        settingsButton = UIBuilder.MakeButton(root, "Settings Button", "SETTINGS", center,
+            new Vector2(0, -155), ButtonSize, SettingsColor);
         quitButton = UIBuilder.MakeButton(root, "Quit Button", "QUIT", center,
-            new Vector2(0, -210), new Vector2(520, 140), new Color(0.75f, 0.2f, 0.2f, 1f));
+            new Vector2(0, -290), ButtonSize, new Color(0.75f, 0.2f, 0.2f, 1f));
 
         // 5) Best record
         bestText = UIBuilder.MakeText(root, "Best Text", "", 46, TextAnchor.MiddleCenter,
@@ -115,6 +156,7 @@ public class MainMenu : MonoBehaviour
         if (wireListeners)
         {
             playButton.onClick.AddListener(OnPlayClicked);
+            settingsButton.onClick.AddListener(OnSettingsClicked);
             quitButton.onClick.AddListener(OnQuitClicked);
         }
 
@@ -122,21 +164,44 @@ public class MainMenu : MonoBehaviour
         RefreshBest();
     }
 
+    // progress summary over all levels (empty until the first level is passed)
     private void RefreshBest()
     {
         if (bestText == null) return;
-        float t = Gamemanager.GetBestTime(levelSceneName);
-        if (t < 0f) { bestText.text = ""; return; }
-        bestText.text = "BEST   " + Gamemanager.GetBestStars(levelSceneName) + " / 3 stars   "
-                        + Gamemanager.FormatTime(t);
+        int cleared = LevelProgress.ClearedCount();
+        if (cleared == 0) { bestText.text = ""; return; }
+        bestText.text = "CLEARED   " + cleared + " / " + LevelProgress.Count
+                        + "      STARS   " + LevelProgress.TotalStars() + " / " + (LevelProgress.Count * 3);
     }
 
     // ---- hook to Button.onClick ----
     public void OnPlayClicked()
     {
         Time.timeScale = 1f;
+        AudioManager.Instance.PlayClick();
+
+        if (!string.IsNullOrEmpty(levelSelectSceneName) && Application.CanStreamedLevelBeLoaded(levelSelectSceneName))
+        {
+            SceneManager.LoadScene(levelSelectSceneName);
+            return;
+        }
+
+        // no level select scene in Build Settings -> old behaviour
         bool hasIntro = !string.IsNullOrEmpty(introSceneName) && Application.CanStreamedLevelBeLoaded(introSceneName);
         SceneManager.LoadScene(hasIntro ? introSceneName : levelSceneName);
+    }
+
+    public void OnSettingsClicked()
+    {
+        AudioManager.Instance.PlayClick();
+        if (settingsPanel == null)
+        {
+            var canvas = (settingsButton != null ? settingsButton : playButton).GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            settingsPanel = SettingsPanel.Create(canvas.rootCanvas.transform);
+            settingsPanel.onProgressReset = RefreshBest;
+        }
+        settingsPanel.Open();
     }
 
     public void OnQuitClicked()

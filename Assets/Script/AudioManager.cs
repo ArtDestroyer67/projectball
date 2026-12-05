@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // ระบบเสียง : เพลงพื้นหลัง (BGM) + SFX เก็บเหรียญ / โดน damage / ได้กุญแจ
 // - ไม่ต้องมีไฟล์เสียงก็ใช้ได้ : สคริปต์สร้างเสียงให้อัตโนมัติตอนเริ่มเกม
@@ -6,15 +8,32 @@ using UnityEngine;
 // - ไม่ต้องวางลง scene เองก็ได้ (ถูกสร้างอัตโนมัติตอนเรียกใช้ครั้งแรก)
 //   แต่ถ้าอยากตั้งค่าใน Inspector ให้รัน Tools > Week11 > Build UI in Current Scene
 //   หรือสร้าง GameObject เปล่า ๆ แล้ว Add Component AudioManager
+//
+// Background music is PER SCENE (each scene plays its own track):
+//   1) Scene Bgm list below (scene name -> clip), or the BGM Clip of an AudioManager placed in that scene
+//   2) otherwise a generated theme: MainMenu, LevelSelect and any scene with a BossController have their own
+//   3) the Intro scene plays its own music (IntroCutscene), so the manager stays silent there
 public class AudioManager : MonoBehaviour
 {
+    [System.Serializable]
+    public class SceneBgmEntry
+    {
+        public string sceneName;
+        public AudioClip clip;
+    }
+
     public static AudioManager instance;
 
     [Header("Clips (ว่างไว้ = ใช้เสียงที่สร้างอัตโนมัติ)")]
     public AudioClip coinClip;
     public AudioClip damageClip;
     public AudioClip keyClip;
+    [Tooltip("Music of the scene this AudioManager is placed in (empty = a generated theme)")]
     public AudioClip bgmClip;          // เพลงพื้นหลัง (ว่าง = ใช้เพลงที่สร้างอัตโนมัติ)
+
+    [Header("Per-scene BGM (scene name -> music)")]
+    [Tooltip("Optional: pick the music of any scene from one place. Overrides the generated themes")]
+    public SceneBgmEntry[] sceneBgm;
 
     [Header("More sounds (empty = generated automatically, or drop your own file in)")]
     [Tooltip("Player")] public AudioClip jumpClip, slamStartClip, slamLandClip, dashClip, impulseClip;
@@ -50,6 +69,13 @@ public class AudioManager : MonoBehaviour
     private AudioClip[] genSplat;
     private readonly System.Collections.Generic.Dictionary<AudioClip, float> lastPlayed = new System.Collections.Generic.Dictionary<AudioClip, float>();
 
+    // per-scene music
+    private readonly Dictionary<string, AudioClip> sceneClips = new Dictionary<string, AudioClip>();   // scene name -> clip given in the Inspector
+    private readonly Dictionary<string, AudioClip> genThemes = new Dictionary<string, AudioClip>();    // generated themes (built once)
+    private bool autoCreated;      // created from code (no Inspector settings) -> a scene-placed manager may replace it
+    private bool retired;
+    private static bool creatingAuto;
+
     // Typing blip for dialogue / intro text. Static so it works in scenes that have no AudioManager (Intro, menus).
     private static AudioClip blipClip;
     public static AudioClip BlipClip { get { return blipClip != null ? blipClip : (blipClip = BuildBlip()); } }
@@ -60,21 +86,41 @@ public class AudioManager : MonoBehaviour
         get
         {
             if (instance == null) instance = FindFirstObjectByType<AudioManager>();
-            if (instance == null) instance = new GameObject("AudioManager").AddComponent<AudioManager>();
+            if (instance == null)
+            {
+                creatingAuto = true;
+                try { instance = new GameObject("AudioManager").AddComponent<AudioManager>(); }
+                finally { creatingAuto = false; }
+            }
             return instance;
         }
     }
 
     private void Awake()
     {
+        string home = gameObject.scene.name;   // the scene this manager was placed in (read before DontDestroyOnLoad)
+
         if (instance != null && instance != this)
         {
-            Destroy(gameObject);
-            return;
+            if (instance.autoCreated)
+            {
+                // the menu created a manager from code; this one has Inspector settings -> it takes over
+                instance.Retire();
+            }
+            else
+            {
+                // already have a manager: keep it, but remember the music this scene wants
+                instance.RegisterSceneClips(this, home);
+                Destroy(gameObject);
+                return;
+            }
         }
+        autoCreated = creatingAuto;
         instance = this;
+        RegisterSceneClips(this, home);
         DontDestroyOnLoad(gameObject); // เพลงเล่นต่อเนื่องแม้กด Restart (โหลด scene ซ้ำ)
         SetupSource();
+        SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
     private void Start()
@@ -82,17 +128,40 @@ public class AudioManager : MonoBehaviour
         if (playBgmOnStart) PlayBgm();
     }
 
+    private void Retire()
+    {
+        retired = true;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        if (instance == this) instance = null;
+        Destroy(gameObject);
+    }
+
+    private void RegisterSceneClips(AudioManager from, string home)
+    {
+        if (from.bgmClip != null && !string.IsNullOrEmpty(home)) sceneClips[home] = from.bgmClip;
+        if (from.sceneBgm == null) return;
+        foreach (var e in from.sceneBgm)
+            if (e != null && !string.IsNullOrEmpty(e.sceneName) && e.clip != null) sceneClips[e.sceneName] = e.clip;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (retired || mode != LoadSceneMode.Single) return;
+        if (playBgmOnStart) PlayBgmForScene(scene.name);
+    }
+
     private void Update()
     {
         if (bgmSource == null) return;
         var gm = Gamemanager.instance;
         bool paused = gm != null && (gm.isPaused || gm.isEndGame);   // music steps back for pause and the win / lose jingle
-        float target = (paused ? bgmVolumeWhenPaused : bgmVolume) * masterVolume;
+        float target = (paused ? bgmVolumeWhenPaused : bgmVolume) * masterVolume * GameSettings.Master * GameSettings.Music;
         bgmSource.volume = Mathf.MoveTowards(bgmSource.volume, target, 2f * Time.unscaledDeltaTime);
     }
 
     private void OnDestroy()
     {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
         if (instance == this) instance = null;
     }
 
@@ -111,13 +180,57 @@ public class AudioManager : MonoBehaviour
     }
 
     // ---------- เพลงพื้นหลัง ----------
+    // plays the music of the scene that is open now
     public void PlayBgm()
     {
+        PlayBgmForScene(SceneManager.GetActiveScene().name);
+    }
+
+    public void PlayBgmForScene(string sceneName)
+    {
         SetupSource();
-        var clip = bgmClip != null ? bgmClip : (genBgm ??= BuildBgm());
-        if (bgmSource.clip == clip && bgmSource.isPlaying) return;
+
+        // the intro cutscene plays its own music: stay quiet so the two tracks do not overlap
+        var intro = FindFirstObjectByType<IntroCutscene>();
+        if (intro != null && intro.music != null) { StopBgm(); return; }
+
+        var clip = ClipForScene(sceneName);
+        if (clip == null) return;
+        if (bgmSource.clip == clip && bgmSource.isPlaying) return;   // same track (e.g. Restart): keep playing
         bgmSource.clip = clip;
+        bgmSource.volume = 0f;   // Update() fades the new track in
         bgmSource.Play();
+    }
+
+    private AudioClip ClipForScene(string sceneName)
+    {
+        AudioClip clip;
+        if (!string.IsNullOrEmpty(sceneName) && sceneClips.TryGetValue(sceneName, out clip) && clip != null) return clip;
+        return GetTheme(ThemeKey(sceneName));
+    }
+
+    // which generated theme a scene without its own clip uses
+    private static string ThemeKey(string sceneName)
+    {
+        if (sceneName == "MainMenu") return "menu";
+        if (sceneName == "LevelSelect") return "select";
+        if (FindFirstObjectByType<BossController>() != null) return "boss";   // boss level = tense track
+        return "default";
+    }
+
+    private AudioClip GetTheme(string key)
+    {
+        AudioClip clip;
+        if (genThemes.TryGetValue(key, out clip) && clip != null) return clip;
+        switch (key)
+        {
+            case "menu":   clip = BuildTheme("bgm_menu", MenuTheme()); break;
+            case "select": clip = BuildTheme("bgm_select", SelectTheme()); break;
+            case "boss":   clip = BuildTheme("bgm_boss", BossTheme()); break;
+            default:       clip = genBgm ??= BuildBgm(); break;
+        }
+        genThemes[key] = clip;
+        return clip;
     }
 
     public void StopBgm()
@@ -186,7 +299,7 @@ public class AudioManager : MonoBehaviour
     {
         if (clip == null) return;
         SetupSource();
-        source.PlayOneShot(clip, volume * masterVolume); // เล่นได้แม้ Time.timeScale = 0
+        source.PlayOneShot(clip, volume * masterVolume * GameSettings.Master * GameSettings.Sfx); // เล่นได้แม้ Time.timeScale = 0
     }
 
     // ---------- สร้างเสียงอัตโนมัติ ----------
@@ -236,6 +349,144 @@ public class AudioManager : MonoBehaviour
             }
         }
         return ToClip("bgm_loop", d);
+    }
+
+    // ---------- generated themes (one per kind of scene) ----------
+    private class Theme
+    {
+        public float bpm = 120f;
+        public int root = 60;                          // MIDI note of the tonic
+        public int[] chordRoots = { 0, 0, 0, 0 };      // semitones above the tonic; every chord lasts 2 bars
+        public string quality = "MMMM";                // per chord: M major, m minor, d diminished
+        public int[] scale = { 0, 2, 4, 7, 9 };        // melody scale (semitones)
+        public int[][] melody;                         // 8 bars x 4 beats of scale steps, -1 = rest
+        public int[] arp = { 0, 1, 2, 3, 2, 1, 2, 1 };
+        public float h2 = 0.2f, h3 = 0.1f;             // lead brightness
+        public float bassVol = 0.30f, arpVol = 0.10f, leadVol = 0.15f;
+        public bool drums;
+        public int seed = 1;
+    }
+
+    // main menu: slow, dark A minor
+    private static Theme MenuTheme()
+    {
+        return new Theme
+        {
+            bpm = 84f, root = 57, chordRoots = new[] { 0, -4, 3, -2 }, quality = "mMMM",
+            scale = new[] { 0, 3, 5, 7, 10 },
+            melody = new[]
+            {
+                new[] { 2, -1, 3, -1 }, new[] { 4, -1, 3, 2 },
+                new[] { 3, -1, 2, -1 }, new[] { 1, -1, 0, -1 },
+                new[] { 2, -1, 3, -1 }, new[] { 5, -1, 4, 3 },
+                new[] { 2, -1, 1, -1 }, new[] { 0, -1, -1, -1 },
+            },
+            h2 = 0.15f, h3 = 0.10f, bassVol = 0.30f, arpVol = 0.08f, leadVol = 0.15f, seed = 11
+        };
+    }
+
+    // level select: lighter, bouncy D major
+    private static Theme SelectTheme()
+    {
+        return new Theme
+        {
+            bpm = 112f, root = 62, chordRoots = new[] { 0, 7, 9, 5 }, quality = "MMmM",
+            scale = new[] { 0, 2, 4, 7, 9 },
+            melody = new[]
+            {
+                new[] { 2, 3, 4, 3 }, new[] { 4, 5, 4, 2 },
+                new[] { 2, 3, 2, 0 }, new[] { 1, 2, -1, 2 },
+                new[] { 3, 4, 5, 4 }, new[] { 6, 5, 4, 3 },
+                new[] { 2, 3, 2, 1 }, new[] { 2, -1, 0, -1 },
+            },
+            h2 = 0.30f, h3 = 0.15f, bassVol = 0.30f, arpVol = 0.11f, leadVol = 0.16f, seed = 22
+        };
+    }
+
+    // boss level: fast E minor with a diminished chord and drums
+    private static Theme BossTheme()
+    {
+        return new Theme
+        {
+            bpm = 148f, root = 52, chordRoots = new[] { 0, -4, -2, -5 }, quality = "mMMd",
+            scale = new[] { 0, 3, 5, 6, 7, 10 },
+            melody = new[]
+            {
+                new[] { 3, 3, 4, 3 }, new[] { 5, 4, 3, 2 },
+                new[] { 2, 2, 3, 2 }, new[] { 4, 3, 2, 1 },
+                new[] { 3, 3, 4, 5 }, new[] { 6, 5, 4, 3 },
+                new[] { 2, 3, 2, 0 }, new[] { 1, 0, -1, 0 },
+            },
+            arp = new[] { 0, 2, 1, 3, 0, 2, 1, 3 },
+            h2 = 0.50f, h3 = 0.35f, bassVol = 0.38f, arpVol = 0.09f, leadVol = 0.14f, drums = true, seed = 33
+        };
+    }
+
+    private static float Mtof(float midi) { return 440f * Mathf.Pow(2f, (midi - 69f) / 12f); }
+
+    private static int[] Triad(char q)
+    {
+        if (q == 'm') return new[] { 0, 3, 7 };
+        if (q == 'd') return new[] { 0, 3, 6 };
+        return new[] { 0, 4, 7 };
+    }
+
+    // 8 bars (2 bars per chord) that loop: bass + arpeggio + lead (+ drums)
+    private static AudioClip BuildTheme(string clipName, Theme th)
+    {
+        float beat = 60f / th.bpm;
+        float bar = beat * 4f;
+        var d = new float[(int)(8f * bar * Rate)];
+
+        for (int b = 0; b < 8; b++)
+        {
+            float t0 = b * bar;
+            int c = b / 2;
+            int off = ((th.chordRoots[c] % 12) + 12) % 12;
+            if (off > 6) off -= 12;                       // keep every chord near the tonic
+            int rootMidi = th.root + off;
+            int[] tri = Triad(th.quality[c]);
+            int[] notes = { rootMidi + tri[0], rootMidi + tri[1], rootMidi + tri[2], rootMidi + 12 };
+
+            // bass: driving eighths with drums, otherwise two half notes
+            float bassF = Mtof(rootMidi - 12);
+            if (th.drums)
+            {
+                for (int i = 0; i < 8; i++)
+                    AddTone(d, t0 + i * beat * 0.5f, beat * 0.5f, bassF, th.bassVol, 5f, 0.35f, 0.15f);
+            }
+            else
+            {
+                AddTone(d, t0,            beat * 1.8f, bassF, th.bassVol, 2.5f, 0.25f, 0.05f);
+                AddTone(d, t0 + beat * 2f, beat * 1.8f, bassF, th.bassVol * 0.9f, 2.5f, 0.25f, 0.05f);
+            }
+
+            // arpeggio: 8 eighths per bar
+            for (int i = 0; i < 8; i++)
+                AddTone(d, t0 + i * beat * 0.5f, beat * 0.5f, Mtof(notes[th.arp[i % th.arp.Length]]),
+                    th.arpVol, 6f, 0.30f, 0.10f);
+
+            // lead: 4 quarter notes per bar (-1 = rest)
+            for (int i = 0; i < 4; i++)
+            {
+                int n = th.melody[b][i];
+                if (n < 0) continue;
+                int midi = th.root + 12 + th.scale[n % th.scale.Length] + 12 * (n / th.scale.Length);
+                AddTone(d, t0 + i * beat, beat * 0.96f, Mtof(midi), th.leadVol, 3.5f, th.h2, th.h3 * 0.5f);
+            }
+
+            if (th.drums)
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    float tb = t0 + k * beat;
+                    if (k % 2 == 0) AddSweep(d, tb, 0.18f, 130f, 45f, 0.75f, 14f, 0.2f);                       // kick
+                    else AddNoise(d, tb, 0.14f, 0.32f, 22f, 0.5f, th.seed + b * 4 + k, -1f);                   // snare
+                    AddNoise(d, tb + beat * 0.5f, 0.04f, 0.10f, 60f, 0.9f, th.seed + 100 + b * 4 + k, -1f);    // hat
+                }
+            }
+        }
+        return ToClip(clipName, d);
     }
 
     // เหรียญ : โน้ตสั้น ๆ 2 ตัวไต่ขึ้น (ติ๊ง!)

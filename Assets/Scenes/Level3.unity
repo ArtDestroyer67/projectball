@@ -789,7 +789,7 @@ MonoBehaviour:
   coinClip: {fileID: 0}
   damageClip: {fileID: 0}
   keyClip: {fileID: 0}
-  bgmClip: {fileID: 8300000, guid: 6f25466a144d9af47b648abc6f1aa509, type: 3}
+  bgmClip: {fileID: 0}
   playBgmOnStart: 1
   bgmVolume: 0.25
   bgmVolumeWhenPaused: 0.08

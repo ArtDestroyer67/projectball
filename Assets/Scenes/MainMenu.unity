@@ -1349,7 +1349,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d1d0dcafcdc94757aa91164381565bee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  levelSceneName: Level01
+  levelSceneName: Level1
+  levelSelectSceneName: LevelSelect
   gameTitle: PROJECT BALL
   subtitle: SLASH  -  GORE  -  FUN
   backgroundTexture: {fileID: 2800000, guid: 16f6a7093749f5f4f8e50a4453773cd4, type: 3}

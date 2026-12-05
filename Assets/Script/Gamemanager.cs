@@ -217,21 +217,35 @@ public class Gamemanager : MonoBehaviour
         SceneManager.LoadScene(menuSceneName);
     }
 
+    // Scene the Next Stage button loads: nextSceneName if it is set, otherwise the next level in LevelProgress
+    public string ResolvedNextScene
+    {
+        get
+        {
+            if (!string.IsNullOrEmpty(nextSceneName)) return nextSceneName;
+            return LevelProgress.NextSceneAfter(SceneManager.GetActiveScene().name) ?? "";
+        }
+    }
+
     // True when this level has a valid next scene -> the win panel shows the Next Stage button
     public bool HasNextStage
     {
-        get { return !string.IsNullOrEmpty(nextSceneName) && Application.CanStreamedLevelBeLoaded(nextSceneName); }
+        get
+        {
+            string next = ResolvedNextScene;
+            return !string.IsNullOrEmpty(next) && Application.CanStreamedLevelBeLoaded(next);
+        }
     }
 
     public void GoToNextStage()
     {
         if (!HasNextStage)
         {
-            Debug.LogWarning("Gamemanager: next scene \"" + nextSceneName + "\" is empty or not in Build Settings");
+            Debug.LogWarning("Gamemanager: next scene \"" + ResolvedNextScene + "\" is empty or not in Build Settings");
             return;
         }
         Time.timeScale = 1f;
-        SceneManager.LoadScene(nextSceneName);
+        SceneManager.LoadScene(ResolvedNextScene);
     }
 
     public void Restart()
@@ -247,6 +261,13 @@ public class Gamemanager : MonoBehaviour
     // -1 = no record yet
     public static float GetBestTime(string scene)  { return PlayerPrefs.GetFloat(TimeKey(scene), -1f); }
     public static int GetBestStars(string scene)   { return PlayerPrefs.GetInt(StarsKey(scene), 0); }
+
+    // forget the record of one scene (used by Settings > Reset Progress)
+    public static void ClearRecord(string scene)
+    {
+        PlayerPrefs.DeleteKey(TimeKey(scene));
+        PlayerPrefs.DeleteKey(StarsKey(scene));
+    }
 
     private void SaveRecord()
     {

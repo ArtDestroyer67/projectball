@@ -59,6 +59,7 @@ public static class BallMenuSetup
 
         menu.BuildDefaultUI(false);
         UnityEventTools.AddPersistentListener(menu.playButton.onClick, menu.OnPlayClicked);
+        UnityEventTools.AddPersistentListener(menu.settingsButton.onClick, menu.OnSettingsClicked);
         UnityEventTools.AddPersistentListener(menu.quitButton.onClick, menu.OnQuitClicked);
 
         // a camera is needed so the screen is not "No cameras rendering"
