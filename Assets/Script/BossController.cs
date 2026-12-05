@@ -85,6 +85,7 @@ public class BossController : MonoBehaviour
     private IEnumerator Encounter()
     {
         onEncounterStart.Invoke();
+        AudioManager.Instance.PlayBossIntro();
 
         // 1) freeze the player and slide the black borders in
         Player.InputLocked = true;
@@ -138,6 +139,7 @@ public class BossController : MonoBehaviour
         {
             if (body != null) SpawnBlood(body.position + (Vector3)(Random.insideUnitCircle * 1.2f));
             CameraShake.Shake(0.3f, 0.25f);
+            AudioManager.Instance.PlayExplosion();
             yield return new WaitForSeconds(0.35f);
         }
         if (body != null) body.gameObject.SetActive(false);

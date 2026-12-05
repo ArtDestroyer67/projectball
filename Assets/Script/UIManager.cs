@@ -335,8 +335,8 @@ public class UIManager : MonoBehaviour
     }
 
     // ---- ผูกกับ Button.onClick ----
-    public void OnPauseClicked()   { if (Gamemanager.instance != null) Gamemanager.instance.Pause(); }
-    public void OnResumeClicked()  { if (Gamemanager.instance != null) Gamemanager.instance.Resume(); }
+    public void OnPauseClicked()   { AudioManager.Instance.PlayClick(); if (Gamemanager.instance != null) Gamemanager.instance.Pause(); }
+    public void OnResumeClicked()  { AudioManager.Instance.PlayClick(); if (Gamemanager.instance != null) Gamemanager.instance.Resume(); }
     public void OnRestartClicked() { if (Gamemanager.instance != null) Gamemanager.instance.Restart(); }
     public void OnMenuClicked()    { if (Gamemanager.instance != null) Gamemanager.instance.GoToMenu(); }
     public void OnNextStageClicked() { if (Gamemanager.instance != null) Gamemanager.instance.GoToNextStage(); }

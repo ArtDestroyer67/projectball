@@ -161,7 +161,7 @@ public class IntroCutscene : MonoBehaviour
                 {
                     shown = count;
                     storyText.maxVisibleCharacters = count;
-                    if (typeSound != null && count % 2 == 0) sfx.PlayOneShot(typeSound, 0.5f);
+                    if (count % 2 == 0) sfx.PlayOneShot(typeSound != null ? typeSound : AudioManager.BlipClip, 0.35f);
                 }
                 yield return null;
             }

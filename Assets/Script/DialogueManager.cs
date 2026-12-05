@@ -33,8 +33,10 @@ public class DialogueManager : MonoBehaviour
 
     [Header("Typing")]
     public float charsPerSecond = 45f;
-    [Tooltip("Optional blip sound played while typing")]
+    [Tooltip("Optional blip sound played while typing. Empty = built-in blip")]
     public AudioClip typeSound;
+    [Tooltip("Pitch of the typing blip. Lower = deeper voice (the boss box uses a low one)")]
+    [Range(0.3f, 2f)] public float blipPitch = 1f;
 
     [Header("Look")]
     public int textSize = 44;
@@ -166,7 +168,11 @@ public class DialogueManager : MonoBehaviour
             {
                 shownChars = count;
                 bodyText.text = fullText.Substring(0, count);
-                if (typeSound != null && count % 2 == 0) audioSource.PlayOneShot(typeSound, 0.5f);
+                if (count % 2 == 0 && !char.IsWhiteSpace(fullText[count - 1]))
+                {
+                    audioSource.pitch = blipPitch;
+                    audioSource.PlayOneShot(typeSound != null ? typeSound : AudioManager.BlipClip, 0.35f);
+                }
             }
         }
         else if (autoDelay > 0f)

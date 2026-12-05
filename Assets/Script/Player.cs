@@ -286,6 +286,7 @@ public class Player : MonoBehaviour
         slamHit.Clear();
         slamStartTime = Time.time;
         jumpAble = false;
+        AudioManager.Instance.PlaySlamStart();
         rb2d.linearVelocity = new Vector2(0f, -SlamSpeed);
     }
 
@@ -324,6 +325,7 @@ public class Player : MonoBehaviour
             && Gamemanager.instance.ApplyVFX(SlamVFXIndex, transform.position) != null;
         if (!vfxSpawned) ShockwaveRing.Spawn(transform.position, SlamRadius, SlamRingColor);
         CameraShake.Shake(SlamShakeDuration, SlamShakeMagnitude);
+        AudioManager.Instance.PlaySlamLand();
     }
 
     private void OnDrawGizmosSelected()
@@ -389,6 +391,7 @@ public class Player : MonoBehaviour
         DetachFromPlatform();   // jump off = un-parent first
         rb2d.AddForce(Vector2.up * JumpForce, ForceMode2D.Impulse);
         lastJumpTime = Time.time;
+        AudioManager.Instance.PlayJump();
         lastGroundedTime = -10f;
     }
 

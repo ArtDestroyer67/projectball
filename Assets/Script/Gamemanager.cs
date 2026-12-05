@@ -197,6 +197,7 @@ public class Gamemanager : MonoBehaviour
         if (isEndGame) return;
         isEndGame = true;
         isWin = true;
+        AudioManager.Instance.PlayWin();
         SaveRecord();
         Debug.Log("You win  stars: " + Stars + "  time: " + FormatTime(ElapsedTime));
     }
@@ -206,6 +207,7 @@ public class Gamemanager : MonoBehaviour
         if (isEndGame) return;
         isEndGame = true;
         isWin = false;
+        AudioManager.Instance.PlayLose();
         Debug.Log("You lose");
     }
 

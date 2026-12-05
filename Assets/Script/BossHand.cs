@@ -123,6 +123,7 @@ public class BossHand : MonoBehaviour, IDamageable
 
             // 2) warning
             warning = true;
+            AudioManager.Instance.PlayBossWarning();
             yield return new WaitForSeconds(warnTime);
             warning = false;
 
@@ -165,6 +166,7 @@ public class BossHand : MonoBehaviour, IDamageable
     {
         Vector2 muzzle = Muzzle();
         float baseAngle = AimAngle(muzzle);
+        AudioManager.Instance.PlayBossShoot();
 
         if (pattern == Pattern.Spread)
         {
@@ -197,6 +199,7 @@ public class BossHand : MonoBehaviour, IDamageable
         {
             float angle = Mathf.Lerp(startAngle, endAngle, i / (float)(count - 1));
             Shoot(Muzzle(), angle, blastSpeed, 0f, 1f);
+            AudioManager.Instance.PlayBossShoot();
             yield return new WaitForSeconds(blastInterval);
         }
     }
@@ -253,7 +256,13 @@ public class BossHand : MonoBehaviour, IDamageable
         SpawnBlood();
         CameraShake.Shake(0.15f, 0.12f);
 
-        if (health > 0) return false;
+        if (health > 0)
+        {
+            AudioManager.Instance.PlayBossHit();
+            return false;
+        }
+        AudioManager.Instance.PlayExplosion();
+        AudioManager.Instance.PlaySplat();
 
         dead = true;
         warning = false;

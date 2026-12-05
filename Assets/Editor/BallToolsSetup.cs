@@ -261,6 +261,7 @@ public static class BallToolsSetup
         if (parent != null) host.transform.SetParent(parent, false);
         var dm = host.AddComponent<DialogueManager>();
         dm.isDefaultInstance = isDefault;
+        dm.blipPitch = isDefault ? 1f : 0.55f;   // the boss talks with a deeper voice
 
         var canvasGO = new GameObject("Dialogue Canvas", typeof(Canvas), typeof(CanvasScaler));
         canvasGO.transform.SetParent(host.transform, false);

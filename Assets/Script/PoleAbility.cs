@@ -225,6 +225,7 @@ public class PoleAbility : MonoBehaviour
         HoveredPole.cooldown = HoveredPole.defualtPoleCooldown;
 
         CameraShake.Shake(0.1f, 0.08f);
+        AudioManager.Instance.PlayGrapple(target.type == PoleType.Red_Dash);
         return true;
     }
 

@@ -16,6 +16,13 @@ public class AudioManager : MonoBehaviour
     public AudioClip keyClip;
     public AudioClip bgmClip;          // เพลงพื้นหลัง (ว่าง = ใช้เพลงที่สร้างอัตโนมัติ)
 
+    [Header("More sounds (empty = generated automatically, or drop your own file in)")]
+    [Tooltip("Player")] public AudioClip jumpClip, slamStartClip, slamLandClip, dashClip, impulseClip;
+    [Tooltip("Enemies / gore")] public AudioClip hitClip;
+    public AudioClip[] splatClips;
+    [Tooltip("Boss")] public AudioClip bossIntroClip, bossWarningClip, bossShootClip, bossHitClip, explosionClip;
+    [Tooltip("Game flow / UI")] public AudioClip winClip, loseClip, clickClip;
+
     [Header("Background Music")]
     public bool playBgmOnStart = true;
     [Range(0f, 1f)] public float bgmVolume = 0.25f;
@@ -26,10 +33,26 @@ public class AudioManager : MonoBehaviour
     [Range(0f, 1f)] public float coinVolume = 0.6f;
     [Range(0f, 1f)] public float damageVolume = 0.9f;
     [Range(0f, 1f)] public float keyVolume = 0.8f;
+    [Range(0f, 1f)] public float jumpVolume = 0.35f;
+    [Range(0f, 1f)] public float slamVolume = 0.9f;
+    [Range(0f, 1f)] public float grappleVolume = 0.6f;
+    [Range(0f, 1f)] public float hitVolume = 0.7f;
+    [Range(0f, 1f)] public float splatVolume = 0.85f;
+    [Range(0f, 1f)] public float bossVolume = 0.7f;
+    [Range(0f, 1f)] public float jingleVolume = 0.8f;
+    [Range(0f, 1f)] public float uiVolume = 0.5f;
 
     private AudioSource source;
     private AudioSource bgmSource;
     private AudioClip genCoin, genDamage, genKey, genBgm;
+    private AudioClip genJump, genSlamStart, genSlamLand, genDash, genImpulse, genHit;
+    private AudioClip genBossIntro, genBossWarning, genBossShoot, genBossHit, genExplosion, genWin, genLose, genClick;
+    private AudioClip[] genSplat;
+    private readonly System.Collections.Generic.Dictionary<AudioClip, float> lastPlayed = new System.Collections.Generic.Dictionary<AudioClip, float>();
+
+    // Typing blip for dialogue / intro text. Static so it works in scenes that have no AudioManager (Intro, menus).
+    private static AudioClip blipClip;
+    public static AudioClip BlipClip { get { return blipClip != null ? blipClip : (blipClip = BuildBlip()); } }
     private const int Rate = 44100;
 
     public static AudioManager Instance
@@ -63,7 +86,7 @@ public class AudioManager : MonoBehaviour
     {
         if (bgmSource == null) return;
         var gm = Gamemanager.instance;
-        bool paused = gm != null && gm.isPaused;
+        bool paused = gm != null && (gm.isPaused || gm.isEndGame);   // music steps back for pause and the win / lose jingle
         float target = (paused ? bgmVolumeWhenPaused : bgmVolume) * masterVolume;
         bgmSource.volume = Mathf.MoveTowards(bgmSource.volume, target, 2f * Time.unscaledDeltaTime);
     }
@@ -106,6 +129,58 @@ public class AudioManager : MonoBehaviour
     public void PlayCoin()   { Play(coinClip   != null ? coinClip   : (genCoin   ??= BuildCoin()),   coinVolume); }
     public void PlayDamage() { Play(damageClip != null ? damageClip : (genDamage ??= BuildDamage()), damageVolume); }
     public void PlayKey()    { Play(keyClip    != null ? keyClip    : (genKey    ??= BuildKey()),    keyVolume); }
+
+    // ---------- gameplay sounds ----------
+    public void PlayJump()      { Play(Pick(jumpClip, ref genJump, BuildJump), jumpVolume, 0.05f); }
+    public void PlaySlamStart() { Play(Pick(slamStartClip, ref genSlamStart, BuildSlamStart), slamVolume * 0.7f); }
+    public void PlaySlamLand()  { Play(Pick(slamLandClip, ref genSlamLand, BuildSlamLand), slamVolume); }
+    public void PlayGrapple(bool dash)
+    {
+        if (dash) Play(Pick(dashClip, ref genDash, BuildDash), grappleVolume);
+        else      Play(Pick(impulseClip, ref genImpulse, BuildImpulse), grappleVolume);
+    }
+    public void PlayHit()       { Play(Pick(hitClip, ref genHit, BuildHit), hitVolume, 0.04f); }
+
+    // enemy killed: wet splat, a random one of 3 variants so kills do not sound identical
+    public void PlaySplat()
+    {
+        AudioClip clip;
+        if (splatClips != null && splatClips.Length > 0) clip = splatClips[Random.Range(0, splatClips.Length)];
+        else
+        {
+            if (genSplat == null) genSplat = new[] { BuildSplat(101), BuildSplat(202), BuildSplat(303) };
+            clip = genSplat[Random.Range(0, genSplat.Length)];
+        }
+        Play(clip, splatVolume, 0.04f);
+    }
+
+    // ---------- boss ----------
+    public void PlayBossIntro()   { Play(Pick(bossIntroClip, ref genBossIntro, BuildBossIntro), bossVolume); }
+    public void PlayBossWarning() { Play(Pick(bossWarningClip, ref genBossWarning, BuildBossWarning), bossVolume * 0.8f); }
+    public void PlayBossShoot()   { Play(Pick(bossShootClip, ref genBossShoot, BuildBossShoot), bossVolume * 0.5f, 0.06f); }
+    public void PlayBossHit()     { Play(Pick(bossHitClip, ref genBossHit, BuildBossHit), bossVolume); }
+    public void PlayExplosion()   { Play(Pick(explosionClip, ref genExplosion, BuildExplosion), bossVolume); }
+
+    // ---------- game flow / UI ----------
+    public void PlayWin()   { Play(Pick(winClip, ref genWin, BuildWin), jingleVolume); }
+    public void PlayLose()  { Play(Pick(loseClip, ref genLose, BuildLose), jingleVolume); }
+    public void PlayClick() { Play(Pick(clickClip, ref genClick, BuildClick), uiVolume); }
+
+    private static AudioClip Pick(AudioClip custom, ref AudioClip generated, System.Func<AudioClip> build)
+    {
+        return custom != null ? custom : (generated != null ? generated : (generated = build()));
+    }
+
+    // minGap = ignore the sound if the same clip played less than this many seconds ago (stops machine-gun stacking)
+    private void Play(AudioClip clip, float volume, float minGap)
+    {
+        if (clip == null) return;
+        float now = Time.unscaledTime;
+        float last;
+        if (minGap > 0f && lastPlayed.TryGetValue(clip, out last) && now - last < minGap) return;
+        lastPlayed[clip] = now;
+        Play(clip, volume);
+    }
 
     private void Play(AudioClip clip, float volume)
     {
@@ -202,6 +277,184 @@ public class AudioManager : MonoBehaviour
             d[i] = lp * env;
         }
         return ToClip("sfx_damage", d);
+    }
+
+    // ---------- generated sound effects ----------
+    private static AudioClip BuildJump()      // soft upward "boip"
+    {
+        var d = new float[(int)(0.16f * Rate)];
+        AddSweep(d, 0f, 0.16f, 260f, 560f, 0.5f, 9f, 0.2f);
+        return ToClip("sfx_jump", d);
+    }
+
+    private static AudioClip BuildSlamStart() // falling whoosh
+    {
+        var d = new float[(int)(0.28f * Rate)];
+        AddNoise(d, 0f, 0.28f, 0.5f, 6f, 0.08f, 7, 0.5f);
+        AddSweep(d, 0f, 0.28f, 700f, 160f, 0.25f, 6f, 0f);
+        return ToClip("sfx_slam_start", d);
+    }
+
+    private static AudioClip BuildSlamLand()  // heavy thud + crack
+    {
+        var d = new float[(int)(0.5f * Rate)];
+        AddSweep(d, 0f, 0.45f, 120f, 38f, 0.9f, 6f, 0.3f);
+        AddNoise(d, 0f, 0.25f, 0.7f, 14f, 0.25f, 3, -1f);
+        AddNoise(d, 0f, 0.05f, 0.5f, 40f, 0.7f, 5, -1f);
+        return ToClip("sfx_slam_land", d);
+    }
+
+    private static AudioClip BuildDash()      // red grapple: fast rising zip
+    {
+        var d = new float[(int)(0.3f * Rate)];
+        AddNoise(d, 0f, 0.3f, 0.45f, 5f, 0.6f, 11, 0.05f);
+        AddSweep(d, 0f, 0.22f, 320f, 1500f, 0.3f, 8f, 0.4f);
+        return ToClip("sfx_dash", d);
+    }
+
+    private static AudioClip BuildImpulse()   // green grapple: springy "boing"
+    {
+        var d = new float[(int)(0.42f * Rate)];
+        AddSweep(d, 0f, 0.18f, 200f, 700f, 0.5f, 6f, 0.3f);
+        AddSweep(d, 0.12f, 0.28f, 700f, 300f, 0.35f, 7f, 0.3f);
+        return ToClip("sfx_impulse", d);
+    }
+
+    private static AudioClip BuildHit()       // enemy hurt but alive: short thwack
+    {
+        var d = new float[(int)(0.12f * Rate)];
+        AddNoise(d, 0f, 0.1f, 0.6f, 30f, 0.6f, 21, -1f);
+        AddSweep(d, 0f, 0.1f, 260f, 110f, 0.6f, 25f, 0.2f);
+        return ToClip("sfx_hit", d);
+    }
+
+    private static AudioClip BuildSplat(int seed) // gore: wet squelch with a couple of pops
+    {
+        var d = new float[(int)(0.42f * Rate)];
+        var rng = new System.Random(seed);
+        float lo = 0.09f + (float)rng.NextDouble() * 0.06f;
+        AddNoise(d, 0f, 0.18f, 0.9f, 12f, lo, seed, -1f);
+        AddNoise(d, 0.06f, 0.30f, 0.6f, 8f, lo * 0.6f, seed + 1, -1f);
+        AddSweep(d, 0f, 0.3f, 220f + seed % 40, 70f, 0.5f, 10f, 0.3f);
+        AddSweep(d, 0.12f, 0.05f, 500f, 200f, 0.3f, 40f, 0f);
+        AddSweep(d, 0.20f, 0.05f, 420f, 150f, 0.25f, 40f, 0f);
+        return ToClip("sfx_splat" + seed, d);
+    }
+
+    private static AudioClip BuildBossIntro() // low "BWAAM" sting
+    {
+        var d = new float[(int)(1.8f * Rate)];
+        AddTone(d, 0f, 1.8f, 55f, 0.5f, 1.4f, 0.6f, 0.3f);
+        AddTone(d, 0f, 1.8f, 58.3f, 0.45f, 1.4f, 0.6f, 0.3f);   // slightly off = unsettling beating
+        AddSweep(d, 0f, 0.5f, 300f, 60f, 0.5f, 5f, 0.5f);
+        AddNoise(d, 0f, 1.0f, 0.4f, 2.5f, 0.1f, 61, -1f);
+        return ToClip("sfx_boss_intro", d);
+    }
+
+    private static AudioClip BuildBossWarning() // two dissonant alarm beeps = "attack is coming"
+    {
+        var d = new float[(int)(0.55f * Rate)];
+        for (int i = 0; i < 2; i++)
+        {
+            AddTone(d, i * 0.27f, 0.22f, 466.16f, 0.3f, 3f, 0.5f, 0.3f);
+            AddTone(d, i * 0.27f, 0.22f, 493.88f, 0.3f, 3f, 0.5f, 0.3f);
+        }
+        return ToClip("sfx_boss_warning", d);
+    }
+
+    private static AudioClip BuildBossShoot() // energy zap
+    {
+        var d = new float[(int)(0.14f * Rate)];
+        AddSweep(d, 0f, 0.14f, 1100f, 260f, 0.45f, 14f, 0.5f);
+        AddNoise(d, 0f, 0.03f, 0.2f, 60f, 0.6f, 31, -1f);
+        return ToClip("sfx_boss_shoot", d);
+    }
+
+    private static AudioClip BuildBossHit()   // heavy meaty thump + metal ring
+    {
+        var d = new float[(int)(0.3f * Rate)];
+        AddSweep(d, 0f, 0.28f, 170f, 60f, 0.8f, 9f, 0.4f);
+        AddNoise(d, 0f, 0.12f, 0.6f, 20f, 0.4f, 41, -1f);
+        AddTone(d, 0f, 0.25f, 880f, 0.15f, 18f, 0.3f, 0f);
+        return ToClip("sfx_boss_hit", d);
+    }
+
+    private static AudioClip BuildExplosion() // boss hand destroyed
+    {
+        var d = new float[(int)(1.0f * Rate)];
+        AddNoise(d, 0f, 0.95f, 0.9f, 3.5f, 0.04f, 51, 0.5f);
+        AddSweep(d, 0f, 0.8f, 90f, 28f, 1f, 3.5f, 0.3f);
+        return ToClip("sfx_explosion", d);
+    }
+
+    private static AudioClip BuildWin()       // rising major arpeggio
+    {
+        var d = new float[(int)(1.5f * Rate)];
+        float[] notes = { 523.25f, 659.25f, 783.99f, 1046.5f };
+        for (int i = 0; i < notes.Length; i++)
+            AddTone(d, i * 0.12f, i == 3 ? 1.0f : 0.5f, notes[i], 0.35f, 3f, 0.3f, 0.1f);
+        return ToClip("sfx_win", d);
+    }
+
+    private static AudioClip BuildLose()      // slow falling minor line
+    {
+        var d = new float[(int)(2.0f * Rate)];
+        float[] notes = { 329.63f, 261.63f, 220.00f, 164.81f };
+        for (int i = 0; i < notes.Length; i++)
+            AddTone(d, i * 0.35f, i == 3 ? 1.0f : 0.45f, notes[i], 0.35f, i == 3 ? 2.5f : 4f, 0.4f, 0.15f);
+        return ToClip("sfx_lose", d);
+    }
+
+    private static AudioClip BuildClick()
+    {
+        var d = new float[(int)(0.05f * Rate)];
+        AddTone(d, 0f, 0.05f, 880f, 0.35f, 40f, 0.2f, 0f);
+        return ToClip("sfx_click", d);
+    }
+
+    private static AudioClip BuildBlip()      // one letter of typed dialogue (pitch is set by the player of the sound)
+    {
+        var d = new float[(int)(0.035f * Rate)];
+        AddTone(d, 0f, 0.035f, 620f, 0.35f, 30f, 0.4f, 0f);
+        return ToClip("sfx_blip", d);
+    }
+
+    // sine that glides from f0 to f1 over len seconds
+    private static void AddSweep(float[] d, float start, float len, float f0, float f1, float vol,
+        float decay, float h2)
+    {
+        int s = (int)(start * Rate);
+        int n = (int)(len * Rate);
+        float twoPi = Mathf.PI * 2f;
+        float phase = 0f;
+        for (int i = 0; i < n && s + i < d.Length; i++)
+        {
+            float t = i / (float)Rate;
+            phase += Mathf.Lerp(f0, f1, t / len) / Rate;
+            float env = Mathf.Exp(-decay * t) * Mathf.Min(1f, t / 0.003f) * Mathf.Min(1f, (len - t) / 0.01f);
+            d[s + i] += vol * env * (Mathf.Sin(twoPi * phase) + h2 * Mathf.Sin(twoPi * phase * 2f));
+        }
+    }
+
+    // low-passed noise. lp = filter amount (small = dark / muffled). fromLp >= 0 = glide the filter from fromLp to lp.
+    private static void AddNoise(float[] d, float start, float len, float vol, float decay,
+        float lp, int seed, float fromLp)
+    {
+        var rng = new System.Random(seed);
+        int s = (int)(start * Rate);
+        int n = (int)(len * Rate);
+        float y = 0f;
+        for (int i = 0; i < n && s + i < d.Length; i++)
+        {
+            float t = i / (float)Rate;
+            float c = fromLp < 0f ? lp : Mathf.Lerp(fromLp, lp, t / len);
+            c = Mathf.Clamp(c, 0.01f, 1f);
+            float raw = (float)(rng.NextDouble() * 2.0 - 1.0);
+            y += (raw - y) * c;
+            float gain = 0.58f / Mathf.Sqrt(c / (2f - c));   // keeps dark noise as loud as bright noise
+            float env = Mathf.Exp(-decay * t) * Mathf.Min(1f, t / 0.002f) * Mathf.Min(1f, (len - t) / 0.01f);
+            d[s + i] += vol * env * y * gain;
+        }
     }
 
     private static void AddTone(float[] d, float start, float len, float freq, float vol,
