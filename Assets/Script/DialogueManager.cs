@@ -156,7 +156,7 @@ public class DialogueManager : MonoBehaviour
                 if (count % 2 == 0 && !char.IsWhiteSpace(fullText[count - 1]))
                 {
                     audioSource.pitch = blipPitch;
-                    audioSource.PlayOneShot(typeSound != null ? typeSound : AudioManager.BlipClip, 0.35f);
+                    if (typeSound != null) audioSource.PlayOneShot(typeSound, 0.35f);
                 }
             }
         }

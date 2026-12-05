@@ -40,7 +40,6 @@ public class MainMenu : MonoBehaviour
     private void Awake()
     {
         Time.timeScale = 1f;
-        AudioManager.Instance.PlayBgm();
     }
 
     private void Start()

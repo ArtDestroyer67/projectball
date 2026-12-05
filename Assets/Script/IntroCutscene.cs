@@ -150,7 +150,7 @@ public class IntroCutscene : MonoBehaviour
                 {
                     shown = count;
                     storyText.maxVisibleCharacters = count;
-                    if (count % 2 == 0) sfx.PlayOneShot(typeSound != null ? typeSound : AudioManager.BlipClip, 0.35f * GameSettings.Master * GameSettings.Sfx);
+                    if (count % 2 == 0 && typeSound != null) sfx.PlayOneShot(typeSound, 0.35f * GameSettings.Master * GameSettings.Sfx);
                 }
                 yield return null;
             }
@@ -204,6 +204,7 @@ public class IntroCutscene : MonoBehaviour
         sfx.playOnAwake = false;
         if (music != null)
         {
+            AudioManager.Instance.StopBgm();
             var m = gameObject.AddComponent<AudioSource>();
             m.clip = music;
             m.loop = true;
