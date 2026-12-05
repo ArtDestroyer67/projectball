@@ -2,13 +2,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Main menu: scrolling seamless background + Play / Settings / Quit.
-//   Play      -> Level Select scene (levels unlock one by one)
-//   Settings  -> volume sliders, fullscreen, reset progress
-// Easy use:
-//   - Open the scene "MainMenu" and press Play  (the default UI builds itself), or
-//   - Add an empty GameObject with this script to any scene, or
-//   - Tools > Ball > Create Main Menu UI in Current Scene  (spawns real, editable UI objects)
 public class MainMenu : MonoBehaviour
 {
     private const string CanvasName = "Main Menu Canvas";
@@ -41,7 +34,6 @@ public class MainMenu : MonoBehaviour
     public Button settingsButton;
     public Text bestText;
 
-    // The scene first in Build Settings is the main menu (set by Tools > Ball > Create Main Menu UI in Current Scene)
     public static string MenuSceneName(string fallback = "MainMenu")
     {
         if (SceneManager.sceneCountInBuildSettings > 0)
@@ -60,7 +52,7 @@ public class MainMenu : MonoBehaviour
     private void Awake()
     {
         Time.timeScale = 1f;
-        AudioManager.Instance.PlayBgm();   // the menu has its own music
+        AudioManager.Instance.PlayBgm();
         if (autoBuildUI && playButton == null) BuildDefaultUI(true);
         EnsureSettingsButton();
     }
@@ -75,13 +67,11 @@ public class MainMenu : MonoBehaviour
         if (settingsPanel != null)
         {
             settingsPanel.onProgressReset = RefreshBest;
-            settingsPanel.gameObject.SetActive(false);   // you may leave it ticked on while editing
+            settingsPanel.gameObject.SetActive(false);
         }
         RefreshBest();
     }
 
-    // Uses the "Settings Button" in the scene. If there is none, one is added under Play.
-    // Your own button positions are never changed.
     private void EnsureSettingsButton()
     {
         if (settingsButton != null || playButton == null) return;
@@ -109,8 +99,6 @@ public class MainMenu : MonoBehaviour
         }
     }
 
-    // Creates the default menu UI. wireListeners = false when called from the editor tool
-    // (the tool adds persistent listeners instead).
     public void BuildDefaultUI(bool wireListeners = true)
     {
         var old = transform.Find(CanvasName);
@@ -130,14 +118,12 @@ public class MainMenu : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         var root = canvasGO.transform;
 
-        // 1) Pure white background: a real object, select it to change colour / fade it out / delete it
         var bgRt = UIBuilder.NewRect("White Background", root);
         UIBuilder.Stretch(bgRt);
         var bg = bgRt.gameObject.AddComponent<Image>();
         bg.color = Color.white;
         bg.raycastTarget = false;
 
-        // 2) Title (dark thin-looking text on white, Portal style)
         var ink = new Color(0.17f, 0.17f, 0.17f);
         var center = new Vector2(0.5f, 0.5f);
         titleText = UIBuilder.MakeText(root, "Title", gameTitle, 170, TextAnchor.MiddleCenter,
@@ -147,17 +133,14 @@ public class MainMenu : MonoBehaviour
             center, new Vector2(0, 120), new Vector2(1200, 80));
         sub.color = new Color(0.45f, 0.45f, 0.45f);
 
-        // 3) Buttons: light grey with dark text
         var btnColor = new Color(0.93f, 0.93f, 0.93f, 1f);
         playButton = UIBuilder.MakeButton(root, "Play Button", "PLAY", center, new Vector2(0, -20), ButtonSize, btnColor);
         settingsButton = UIBuilder.MakeButton(root, "Settings Button", "SETTINGS", center, new Vector2(0, -155), ButtonSize, btnColor);
         quitButton = UIBuilder.MakeButton(root, "Quit Button", "QUIT", center, new Vector2(0, -290), ButtonSize, btnColor);
 
-        // 4) Best record
         bestText = UIBuilder.MakeText(root, "Best Text", "", 46, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0f), new Vector2(0, 90), new Vector2(1400, 70));
 
-        // dark text everywhere, no black drop shadow
         foreach (var t in root.GetComponentsInChildren<Text>(true))
         {
             if (t == titleText || t == sub) { RemoveShadow(t); continue; }
@@ -183,7 +166,6 @@ public class MainMenu : MonoBehaviour
         if (Application.isPlaying) Destroy(sh); else DestroyImmediate(sh);
     }
 
-    // progress summary over all levels (empty until the first level is passed)
     private void RefreshBest()
     {
         if (bestText == null) return;
@@ -193,7 +175,6 @@ public class MainMenu : MonoBehaviour
                         + "      ดาว   " + LevelProgress.TotalStars() + " / " + (LevelProgress.Count * 3);
     }
 
-    // ---- hook to Button.onClick ----
     public void OnPlayClicked()
     {
         Time.timeScale = 1f;
@@ -205,7 +186,6 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
-        // no level select scene in Build Settings -> old behaviour
         bool hasIntro = !string.IsNullOrEmpty(introSceneName) && Application.CanStreamedLevelBeLoaded(introSceneName);
         SceneManager.LoadScene(hasIntro ? introSceneName : levelSceneName);
     }

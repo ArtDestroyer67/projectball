@@ -15,9 +15,6 @@ public class IntroSlide
     public float holdTime = 1.5f;
 }
 
-// Intro cutscene (Undertale style): black screen, a picture, typed story text.
-// Press JUMP (Space) to skip. Put it in its own scene (Tools > Ball > Create Intro Cutscene Scene).
-// MainMenu loads that scene when Play is pressed, then this loads nextSceneName.
 public class IntroCutscene : MonoBehaviour
 {
     public string nextSceneName = "Level01";
@@ -89,13 +86,13 @@ public class IntroCutscene : MonoBehaviour
                 "Right-click the component > 'Build Intro Canvas In Scene' to make it editable.");
             BuildCanvas();
         }
-        slideGroup.alpha = 0f;   // scene copy may be left visible for editing
+        slideGroup.alpha = 0f;
         fadeGroup.alpha = 1f;
         startTime = Time.unscaledTime;
         runRoutine = StartCoroutine(Run());
     }
 
-    private bool advanceRequested;   // set by Update, consumed by Run
+    private bool advanceRequested;
 
     private void Update()
     {
@@ -107,10 +104,9 @@ public class IntroCutscene : MonoBehaviour
             StartCoroutine(Leave());
             return;
         }
-        if (GameInput.JumpPressed() || GameInput.ConfirmPressed()) advanceRequested = true;   // Space / Enter / E / click, like dialogue
+        if (GameInput.JumpPressed() || GameInput.ConfirmPressed()) advanceRequested = true;
     }
 
-    // true once per press
     private bool ConsumeAdvance()
     {
         if (!pressToAdvance) { advanceRequested = false; return false; }
@@ -121,15 +117,14 @@ public class IntroCutscene : MonoBehaviour
 
     private IEnumerator Run()
     {
-        yield return Fade(fadeGroup, 1f, 0f, fadeTime);   // black -> visible
+        yield return Fade(fadeGroup, 1f, 0f, fadeTime);
 
-        Sprite onScreen = null;   // picture currently on screen
+        Sprite onScreen = null;
         for (int i = 0; i < slides.Length; i++)
         {
             var slide = slides[i];
             var next = i + 1 < slides.Length ? slides[i + 1] : null;
 
-            // empty image = keep the previous picture. Same picture as before = no fade, only the text changes.
             Sprite pic = slide.image != null ? slide.image : onScreen;
             bool picChanges = pic != onScreen;
             slideImage.sprite = pic;
@@ -138,8 +133,7 @@ public class IntroCutscene : MonoBehaviour
             storyText.text = "";
 
             string full = slide.text ?? "";
-            // lay out the FULL text first (size + line breaks), then reveal letter by letter,
-            // so words never jump to the next line while typing
+
             storyText.text = full;
             storyText.ForceMeshUpdate();
             storyText.maxVisibleCharacters = 0;
@@ -154,7 +148,7 @@ public class IntroCutscene : MonoBehaviour
             advanceRequested = false;
             while (shown < total)
             {
-                if (ConsumeAdvance()) break;   // 1st press: show the whole text now
+                if (ConsumeAdvance()) break;
                 visible += charsPerSecond * Time.unscaledDeltaTime;
                 int count = Mathf.Min(total, (int)visible);
                 if (count != shown)
@@ -165,9 +159,8 @@ public class IntroCutscene : MonoBehaviour
                 }
                 yield return null;
             }
-            storyText.maxVisibleCharacters = 99999;   // everything visible
+            storyText.maxVisibleCharacters = 99999;
 
-            // wait: 2nd press = next slide (optionally also auto-continue after holdTime)
             advanceRequested = false;
             float waited = 0f;
             while (!ConsumeAdvance())
@@ -180,7 +173,7 @@ public class IntroCutscene : MonoBehaviour
             Sprite nextPic = next == null ? onScreen : (next.image != null ? next.image : onScreen);
             bool fadeOut = !fadeOnlyWithSprite || (next != null && nextPic != onScreen);
             if (fadeOut) yield return Fade(slideGroup, 1f, 0f, fadeTime);
-            // else: keep it visible, the next slide swaps in instantly (the last slide is covered by Leave's fade)
+
         }
 
         yield return Leave();
@@ -208,7 +201,6 @@ public class IntroCutscene : MonoBehaviour
         group.alpha = to;
     }
 
-    // ---------------------------------------------------------------- UI
     private bool HasCanvas() { return slideGroup && fadeGroup && slideImage && storyText; }
 
     private void SetupAudio()
@@ -220,29 +212,11 @@ public class IntroCutscene : MonoBehaviour
             var m = gameObject.AddComponent<AudioSource>();
             m.clip = music;
             m.loop = true;
-            m.volume = GameSettings.Master * GameSettings.Music;   // Settings menu volumes
+            m.volume = GameSettings.Master * GameSettings.Music;
             m.Play();
         }
     }
 
-    [ContextMenu("Build Intro Canvas In Scene")]
-    public void BuildCanvasInScene()
-    {
-#if UNITY_EDITOR
-        var old = transform.Find("Intro Canvas");
-        if (old != null) UnityEditor.Undo.DestroyObjectImmediate(old.gameObject);
-        BuildCanvas();
-        var canvas = transform.Find("Intro Canvas");
-        if (canvas != null) UnityEditor.Undo.RegisterCreatedObjectUndo(canvas.gameObject, "Build Intro Canvas");
-        slideGroup.alpha = 1f;   // visible while editing; Start() resets it
-        fadeGroup.alpha = 0f;    // do not block the Scene/Game view
-        UnityEditor.EditorUtility.SetDirty(this);
-        Debug.Log("[IntroCutscene] Canvas built in the scene. Move/resize 'Picture' and 'Story' as you like.");
-#endif
-    }
-
-    // Builds the canvas hierarchy and assigns the references above.
-    // Used by the editor menu (scene objects) and as a runtime fallback.
     private void BuildCanvas()
     {
         var canvasGO = new GameObject("Intro Canvas", typeof(Canvas), typeof(CanvasScaler));
@@ -261,7 +235,6 @@ public class IntroCutscene : MonoBehaviour
         bgImg.color = Color.black;
         bgImg.raycastTarget = false;
 
-        // slide = picture + text, faded together
         var slideRt = UIBuilder.NewRect("Slide", root);
         UIBuilder.Stretch(slideRt);
         slideGroup = slideRt.gameObject.AddComponent<CanvasGroup>();
@@ -283,7 +256,6 @@ public class IntroCutscene : MonoBehaviour
         hintText.rectTransform.pivot = new Vector2(1f, 0f);
         hintText.color = new Color(1f, 1f, 1f, 0.45f);
 
-        // full black cover used for fading in / out
         var cover = UIBuilder.NewRect("Fade", root);
         UIBuilder.Stretch(cover);
         var coverImg = cover.gameObject.AddComponent<Image>();

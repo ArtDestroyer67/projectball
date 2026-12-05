@@ -96,11 +96,11 @@ public class EnemyWander : MonoBehaviour, IDamageable
         health -= amount;
         if (health > 0)
         {
-            AudioManager.Instance.PlayHit();      // hurt but alive
+            AudioManager.Instance.PlayHit();
             return false;
         }
 
-        AudioManager.Instance.PlaySplat();         // killed = gore splat
+        AudioManager.Instance.PlaySplat();
         Gamemanager.instance.ApplyVFX(0,gameObject);
         if (scoreOnDeath > 0) Gamemanager.instance.UpdateScore(scoreOnDeath);
         Destroy(gameObject);

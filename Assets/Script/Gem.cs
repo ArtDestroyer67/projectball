@@ -1,8 +1,5 @@
 using UnityEngine;
 
-// Collectible gem. Place gems around the map. Collecting ALL gems in the level gives one star.
-// Gamemanager counts the gems in the scene automatically.
-// Easy use: Tools > Ball > Create Gem  (or drag Assets/Prefab/Gem.prefab into the scene)
 public class Gem : MonoBehaviour
 {
     public Color gemColor = new Color(0.25f, 0.9f, 1f);
@@ -20,7 +17,6 @@ public class Gem : MonoBehaviour
         phase = Random.value * 6.28f;
     }
 
-    // Makes sure the gem has a sprite and a trigger collider (adds defaults when missing)
     public void EnsureSetup()
     {
         var sr = GetComponent<SpriteRenderer>();

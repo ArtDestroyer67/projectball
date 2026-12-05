@@ -2,55 +2,39 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-/// <summary>
-/// Put this on an EMPTY GameObject (or on a prefab). It auto-creates and configures
-/// the ParticleSystem for you, and spawns blood stains on Tilemaps when particles hit.
-///
-/// Usage:
-///   1. Create empty GameObject -> Add Component -> BloodExplosion
-///      (ParticleSystem is added and set up automatically)
-///   2. Make it a prefab, then call:  Instantiate(bloodPrefab, pos, Quaternion.identity);
-///      or call  GetComponent<BloodExplosion>().Play();
-///   3. Your Tilemap needs: TilemapRenderer + Tilemap Collider 2D + Composite Collider 2D
-///      (+ Sprite Mask if you want stains clipped inside the tiles).
-/// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(ParticleSystem))]
 public class BloodExplosion : MonoBehaviour
 {
     [Header("Particle look (applied by 'Apply Particle Settings')")]
     public int particleCount = 30;
-    public Vector2 speed = new Vector2(4f, 9f);          // min / max start speed
-    public Vector2 lifetime = new Vector2(0.6f, 1.2f);   // min / max seconds
-    public Vector2 size = new Vector2(0.08f, 0.2f);      // min / max particle size
-    public float gravity = 2f;                           // gravity modifier
-    [Range(0f, 1f)] public float bounce = 0.35f;         // how much it bounces
+    public Vector2 speed = new Vector2(4f, 9f);
+    public Vector2 lifetime = new Vector2(0.6f, 1.2f);
+    public Vector2 size = new Vector2(0.08f, 0.2f);
+    public float gravity = 2f;
+    [Range(0f, 1f)] public float bounce = 0.35f;
     public Color particleColorA = new Color(0.55f, 0f, 0f, 1f);
     public Color particleColorB = new Color(0.85f, 0.05f, 0.05f, 1f);
     public bool destroyWhenFinished = true;
-    public Material particleMaterial;                    // optional: drag any material here (fixes pink)
+    public Material particleMaterial;
 
     [Header("Blood stain decals")]
-    public Sprite[] stainSprites;                        // leave empty = auto-generated blob
+    public Sprite[] stainSprites;
     public Vector3 minBloodScale = new Vector3(0.5f, 0.5f, 0.5f);
     public Vector3 maxBloodScale = new Vector3(1f, 1f, 1f);
-    public Gradient bloodColors;                         // keep alpha LOW (approx 40-130 / 255)
-    [Range(0f, 1f)] public float ratio = 0.34f;          // chance a bounce leaves a stain
+    public Gradient bloodColors;
+    [Range(0f, 1f)] public float ratio = 0.34f;
     public string sortingLayerName = "Default";
     public int sortingOrder = 10;
-    public bool clipInsideSpriteMask = true;             // needs a Sprite Mask on the tilemap
+    public bool clipInsideSpriteMask = true;
 
     List<ParticleCollisionEvent> collisionEvents = new List<ParticleCollisionEvent>();
     ParticleSystem particles;
     static Sprite fallbackSprite;
 
-    // ------------------------------------------------------------------
-    // Setup
-    // ------------------------------------------------------------------
-
     void Reset()
     {
-        // Called when you first add the component in the editor.
+
         bloodColors = DefaultGradient();
         ApplyParticleSettings();
     }
@@ -59,7 +43,7 @@ public class BloodExplosion : MonoBehaviour
     {
         particles = GetComponent<ParticleSystem>();
         if (bloodColors == null) bloodColors = DefaultGradient();
-        EnsureMaterial();   // materials created in code are lost on Play, so re-create here
+        EnsureMaterial();
     }
 
     void EnsureMaterial()
@@ -92,8 +76,8 @@ public class BloodExplosion : MonoBehaviour
                 new GradientColorKey(new Color(0.8f, 0.05f, 0.05f), 1f)
             },
             new[] {
-                new GradientAlphaKey(0.16f, 0f),   // ~40/255
-                new GradientAlphaKey(0.50f, 1f)    // ~130/255
+                new GradientAlphaKey(0.16f, 0f),
+                new GradientAlphaKey(0.50f, 1f)
             });
         return g;
     }
@@ -104,7 +88,6 @@ public class BloodExplosion : MonoBehaviour
         var ps = GetComponent<ParticleSystem>();
         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
-        // ---- Main module ----
         var main = ps.main;
         main.duration = 1f;
         main.loop = false;
@@ -120,7 +103,6 @@ public class BloodExplosion : MonoBehaviour
             ? ParticleSystemStopAction.Destroy
             : ParticleSystemStopAction.None;
 
-        // ---- Emission: no continuous rate, one burst ----
         var emission = ps.emission;
         emission.enabled = true;
         emission.rateOverTime = 0f;
@@ -128,7 +110,6 @@ public class BloodExplosion : MonoBehaviour
             new ParticleSystem.Burst(0f, (short)Mathf.Max(1, particleCount))
         });
 
-        // ---- Shape: small circle, particles fly outward in 2D ----
         var shape = ps.shape;
         shape.enabled = true;
         shape.shapeType = ParticleSystemShapeType.Circle;
@@ -136,14 +117,12 @@ public class BloodExplosion : MonoBehaviour
         shape.radiusThickness = 1f;
         shape.arc = 360f;
 
-        // ---- Size over lifetime: shrink slowly to nothing ----
         var sol = ps.sizeOverLifetime;
         sol.enabled = true;
         var sizeCurve = new AnimationCurve(
             new Keyframe(0f, 1f), new Keyframe(0.7f, 0.8f), new Keyframe(1f, 0f));
         sol.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
 
-        // ---- Color over lifetime: fade out at the end ----
         var col = ps.colorOverLifetime;
         col.enabled = true;
         var fade = new Gradient();
@@ -152,29 +131,23 @@ public class BloodExplosion : MonoBehaviour
             new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
         col.color = fade;
 
-        // ---- Collision: THE IMPORTANT PART ----
         var coll = ps.collision;
         coll.enabled = true;
         coll.type = ParticleSystemCollisionType.World;
-        coll.mode = ParticleSystemCollisionMode.Collision2D;   // 2D game
+        coll.mode = ParticleSystemCollisionMode.Collision2D;
         coll.quality = ParticleSystemCollisionQuality.High;
         coll.bounce = bounce;
         coll.dampen = 0.2f;
         coll.lifetimeLoss = 0.1f;
         coll.radiusScale = 1f;
-        coll.collidesWith = ~0;                                // everything
-        coll.sendCollisionMessages = true;                     // REQUIRED for OnParticleCollision
+        coll.collidesWith = ~0;
+        coll.sendCollisionMessages = true;
 
-        // ---- Renderer: make sure it is not pink ----
         var rend = ps.GetComponent<ParticleSystemRenderer>();
         rend.renderMode = ParticleSystemRenderMode.Billboard;
         EnsureMaterial();
-        rend.sortingOrder = sortingOrder + 1;                  // particles above stains
+        rend.sortingOrder = sortingOrder + 1;
     }
-
-    // ------------------------------------------------------------------
-    // Collision -> stain
-    // ------------------------------------------------------------------
 
     void OnParticleCollision(GameObject other)
     {
@@ -188,7 +161,7 @@ public class BloodExplosion : MonoBehaviour
             if (collisionEvents[i].colliderComponent.gameObject != other) continue;
 
             Vector3 pos = collisionEvents[i].intersection;
-            Color c = bloodColors.Evaluate(Random.value);      // Random.value = float (blog used int = bug)
+            Color c = bloodColors.Evaluate(Random.value);
             Vector3 scale = new Vector3(
                 Random.Range(minBloodScale.x, maxBloodScale.x),
                 Random.Range(minBloodScale.y, maxBloodScale.y),
@@ -222,7 +195,6 @@ public class BloodExplosion : MonoBehaviour
         return sr;
     }
 
-    // A soft, slightly irregular blob so it works with zero art assets.
     static Sprite GetFallbackSprite()
     {
         if (fallbackSprite != null) return fallbackSprite;

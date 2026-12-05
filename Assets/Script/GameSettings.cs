@@ -1,9 +1,5 @@
 using UnityEngine;
 
-// Player settings (volumes + fullscreen), saved with PlayerPrefs.
-// Values are cached, so it is cheap to read them every frame (AudioManager does).
-//   GameSettings.Master / Music / Sfx   0..1
-//   GameSettings.Fullscreen             true / false
 public static class GameSettings
 {
     private const string MasterKey = "ball_vol_master";
@@ -58,7 +54,6 @@ public static class GameSettings
 
     private static void Raise() { if (Changed != null) Changed(); }
 
-    // re-apply the saved fullscreen choice when the game starts (nothing changes until the player picked one)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void ApplySaved()
     {

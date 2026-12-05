@@ -7,12 +7,10 @@ public class Gamemanager : MonoBehaviour
     public int Score = 0;
     public bool isEndGame;
 
-    // ---- Week11 (UI) ----
     public bool isWin;
     public bool isPaused;
     public int MaxHp { get; private set; }
 
-    // ---- Week11 (Sound / Shake) ----
     [Header("Week11 : Feedback (Sound / Shake)")]
     public float coinShakeDuration = 0.12f;
     public float coinShakeMagnitude = 0.06f;
@@ -20,13 +18,11 @@ public class Gamemanager : MonoBehaviour
 
     public GameObject[] VFX;
 
-    // ---- Star rating (3 stars) ----
     [Header("Star Rating (3 stars)")]
     [Tooltip("Star 1: reach at least this score (coins + enemy kills). 0 = always given")]
     public int starScoreRequired = 50;
     [Tooltip("Star 2: finish the level within this many seconds")]
     public float starTimeLimit = 90f;
-    // Star 3: collect ALL Gem objects in the scene (counted automatically, see Gem.cs)
 
     [Header("Scenes")]
     public string menuSceneName = "MainMenu";
@@ -42,7 +38,6 @@ public class Gamemanager : MonoBehaviour
     public bool TimeGoalMet  { get { return ElapsedTime <= starTimeLimit; } }
     public bool GemGoalMet   { get { return GemsTotal > 0 && GemsCollected >= GemsTotal; } }
 
-    // Stars are only given when the player wins. index: 0 = score, 1 = time, 2 = gems
     public bool IsStarEarned(int index)
     {
         if (!isWin) return false;
@@ -69,9 +64,7 @@ public class Gamemanager : MonoBehaviour
 
     private void Awake()
     {
-        // เดิมใช้ DontDestroyOnLoad + Destroy ตัวใหม่ -> พอกด Restart (โหลด scene ซ้ำ)
-        // ตัวเก่าจะค้างอยู่พร้อม Hp/Score เดิมและ player ที่ถูก Destroy ไปแล้ว
-        // เลยเปลี่ยนให้ทุก scene ใช้ Gamemanager ของ scene นั้นเอง
+
         instance = this;
         Time.timeScale = 1f;
 
@@ -86,7 +79,7 @@ public class Gamemanager : MonoBehaviour
     private void OnDestroy()
     {
         if (instance == this) instance = null;
-        Time.timeScale = 1f; // กันเกมค้าง (timeScale = 0) ข้าม scene
+        Time.timeScale = 1f;
     }
 
     public void UpdateScore(int amount)
@@ -94,7 +87,6 @@ public class Gamemanager : MonoBehaviour
         Score += amount;
         Debug.Log("current score : " + Score);
 
-        // เก็บเหรียญ (คะแนนเพิ่ม) -> เสียงเหรียญ + จอสั่นเล็กน้อย
         if (amount > 0)
         {
             AudioManager.Instance.PlayCoin();
@@ -102,7 +94,6 @@ public class Gamemanager : MonoBehaviour
         }
     }
 
-    // เรียกตอนเก็บกุญแจ (KeyPickup.cs เรียกให้แล้ว)
     public void CollectKey()
     {
         HasKey = true;
@@ -113,7 +104,6 @@ public class Gamemanager : MonoBehaviour
         return ApplyVFX(index, entity.transform.position);
     }
 
-    // Spawns VFX[index] at a position. Returns the new object, or null when that slot is empty / missing.
     public GameObject ApplyVFX(int index, Vector3 position){
         if (VFX == null || index < 0 || index >= VFX.Length || VFX[index] == null)
         {
@@ -131,16 +121,13 @@ public class Gamemanager : MonoBehaviour
         Hp -= amount;
         Debug.Log("current hp : " + Hp);
 
-        if (amount > 0) AudioManager.Instance.PlayDamage(); // เสียงโดน damage
+        if (amount > 0) AudioManager.Instance.PlayDamage();
 
         bool isDeath = Hp <= 0;
         if (isDeath) Lose();
         return isDeath;
     }
 
-    /// <summary>
-    ///////////////////// Week10//////////////////////
-    /// </summary>
     public Vector3 Respawnpoint;
     public Player player;
 
@@ -153,7 +140,7 @@ public class Gamemanager : MonoBehaviour
 
     private void Update()
     {
-        // Level timer: only runs while playing (not paused / finished)
+
         if (isEndGame || isPaused) return;
         ElapsedTime += Time.deltaTime;
     }
@@ -173,12 +160,11 @@ public class Gamemanager : MonoBehaviour
 
     public void ResetPosition()
     {
-        if (player == null) return; // player อาจถูก Destroy ไปแล้วตอนตาย
+        if (player == null) return;
         player.transform.position = Respawnpoint;
         player.ResetRigibody();
     }
 
-    ///////////////////// Week11 : Pause / Restart / Win / Lose //////////////////////
     public void Pause()
     {
         if (isEndGame) return;
@@ -217,7 +203,6 @@ public class Gamemanager : MonoBehaviour
         SceneManager.LoadScene(MainMenu.MenuSceneName(menuSceneName));
     }
 
-    // Scene the Next Stage button loads: nextSceneName if it is set, otherwise the next level in LevelProgress
     public string ResolvedNextScene
     {
         get
@@ -227,7 +212,6 @@ public class Gamemanager : MonoBehaviour
         }
     }
 
-    // True when this level has a valid next scene -> the win panel shows the Next Stage button
     public bool HasNextStage
     {
         get
@@ -254,15 +238,12 @@ public class Gamemanager : MonoBehaviour
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
-    ///////////////////// Records (saved with PlayerPrefs, one per scene) //////////////////////
     private static string TimeKey(string scene)  { return "ball_best_time_" + scene; }
     private static string StarsKey(string scene) { return "ball_best_stars_" + scene; }
 
-    // -1 = no record yet
     public static float GetBestTime(string scene)  { return PlayerPrefs.GetFloat(TimeKey(scene), -1f); }
     public static int GetBestStars(string scene)   { return PlayerPrefs.GetInt(StarsKey(scene), 0); }
 
-    // forget the record of one scene (used by Settings > Reset Progress)
     public static void ClearRecord(string scene)
     {
         PlayerPrefs.DeleteKey(TimeKey(scene));

@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Small runtime helpers for building default uGUI (used by MainMenu / UIManager).
 public static class UIBuilder
 {
     public static Font GetFont()
@@ -86,7 +85,6 @@ public static class UIBuilder
         return img;
     }
 
-    // ---------- TextMeshPro versions (used by Tools > Ball > Build UI in Current Scene and UIManager) ----------
     public static TextMeshProUGUI MakeTMP(Transform parent, string name, string content, float size,
         TextAlignmentOptions align, Vector2 anchor, Vector2 pos, Vector2 sizeDelta, TMP_FontAsset font = null)
     {
@@ -137,7 +135,6 @@ public static class UIBuilder
         img.color = color;
     }
 
-    // Buttons need an EventSystem, otherwise nothing can be clicked.
     public static void EnsureEventSystem()
     {
         if (Object.FindFirstObjectByType<EventSystem>() != null) return;

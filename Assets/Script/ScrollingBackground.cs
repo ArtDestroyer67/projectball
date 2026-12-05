@@ -1,8 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Endless scrolling background for UI. Put it on a full-screen RawImage that uses a SEAMLESS texture.
-// The texture is tiled (wrap mode Repeat) and its UV offset moves every frame, so it loops forever.
 [RequireComponent(typeof(RawImage))]
 public class ScrollingBackground : MonoBehaviour
 {
@@ -37,7 +35,6 @@ public class ScrollingBackground : MonoBehaviour
             h = w * screenAspect * texAspect;
         }
 
-        // unscaled time -> keeps scrolling even if Time.timeScale = 0
         offset += scrollSpeed * Time.unscaledDeltaTime;
         offset.x = Mathf.Repeat(offset.x, 1f);
         offset.y = Mathf.Repeat(offset.y, 1f);

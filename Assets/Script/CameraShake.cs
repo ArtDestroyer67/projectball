@@ -1,9 +1,5 @@
 using UnityEngine;
 
-// จอสั่นเล็กน้อย : เรียก CameraShake.Shake() จากที่ไหนก็ได้
-// สคริปต์นี้จะถูกเพิ่มเข้า Main Camera ให้เองอัตโนมัติ (กล้องต้องมี tag "MainCamera")
-// ใช้วิธีเลื่อนตำแหน่งกล้องเป็น offset แล้วคืนค่าในเฟรมถัดไป -> ใช้ร่วมกับสคริปต์กล้องตาม player ได้
-// หมายเหตุ: ถ้าใช้ Cinemachine ตำแหน่งกล้องจะถูก Cinemachine เขียนทับ -> ให้ใช้ Impulse ของ Cinemachine แทน
 [DefaultExecutionOrder(10000)]
 public class CameraShake : MonoBehaviour
 {
@@ -17,7 +13,6 @@ public class CameraShake : MonoBehaviour
         var cam = Camera.main;
         if (cam == null) return;
 
-        // กล้อง orthographic ปรับความแรงตามขนาดกล้อง (อ้างอิง size = 5)
         if (cam.orthographic) magnitude *= cam.orthographicSize / 5f;
 
         var s = cam.GetComponent<CameraShake>();
@@ -29,7 +24,7 @@ public class CameraShake : MonoBehaviour
 
     private void Update()
     {
-        // เอา offset ของเฟรมก่อนออก
+
         if (lastOffset != Vector3.zero)
         {
             transform.position -= lastOffset;
@@ -41,8 +36,8 @@ public class CameraShake : MonoBehaviour
     {
         if (timeLeft <= 0f) return;
 
-        timeLeft -= Time.unscaledDeltaTime; // สั่นได้แม้ตอน Pause
-        float fade = Mathf.Clamp01(timeLeft / duration); // ค่อย ๆ เบาลง
+        timeLeft -= Time.unscaledDeltaTime;
+        float fade = Mathf.Clamp01(timeLeft / duration);
         Vector2 r = Random.insideUnitCircle * magnitude * fade;
         lastOffset = new Vector3(r.x, r.y, 0f);
         transform.position += lastOffset;

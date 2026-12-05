@@ -302,7 +302,6 @@ public class PoleAbility : MonoBehaviour
         isDashing = false;
         FinishAbility(reachedPole);
 
-        // hit an enemy with the grapple dash -> bounce back off it
         if (bounceOffEnemy && player != null)
         {
             Vector2 bounce = -dashDirection * enemyHitBounceSpeed + Vector2.up * enemyHitBounceUp;

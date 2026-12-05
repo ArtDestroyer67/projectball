@@ -2,14 +2,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Next-stage hitbox. Put it on any object with a Collider2D (it becomes a trigger).
-// When the Player walks in, a "next stage" button appears on screen. Click it to load the scene
-// whose name you typed in "Next Scene Name" (the scene must be in File > Build Settings).
-//
-// Easy use:
-//   1) Create an empty GameObject, add a BoxCollider2D (size it) and this script
-//   2) Type the scene name, e.g. Level2
-//   3) Press Play, walk into the box -> button shows up
 public class TriggerNextStage : MonoBehaviour
 {
     [Header("Scene")]
@@ -40,7 +32,7 @@ public class TriggerNextStage : MonoBehaviour
 
     private GameObject canvasGO;
     private Button button;
-    private int inside;   // the player can have several colliders -> count them
+    private int inside;
     private bool loading;
 
     private void Reset()
@@ -94,7 +86,6 @@ public class TriggerNextStage : MonoBehaviour
         if (inside == 0 && hideOnExit) SetButtonVisible(false);
     }
 
-    // Can also be hooked to a UnityEvent (for example TriggerEvent2D.onEnter) or any other Button.onClick
     public void GoNext()
     {
         if (loading) return;

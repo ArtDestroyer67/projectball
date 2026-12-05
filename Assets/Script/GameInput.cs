@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-// One place for the keys that dialogue / cutscenes need (works with the old and the new Input System)
 public static class GameInput
 {
     public static bool JumpPressed()
@@ -17,7 +16,6 @@ public static class GameInput
 #endif
     }
 
-    // Enter / E / left click
     public static bool ConfirmPressed()
     {
 #if ENABLE_LEGACY_INPUT_MANAGER

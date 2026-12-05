@@ -4,11 +4,6 @@ using UnityEngine.UI;
 
 public enum PopupPosition { Bottom, Center, Top }
 
-// Pure-text pop-ups: no box, no portrait, no button press, the game keeps running and the player keeps control.
-// Text fades in while it is typed out letter by letter (typewriter) and fades out when hidden.
-// A pop-up stays on screen until something hides it (usually a TextPopupTrigger set to "Hide").
-// The UI builds itself the first time it is needed, so nothing has to be placed in the scene.
-//   TextPopupManager.Instance.Show("id", "Hello");   TextPopupManager.Instance.Hide("id");   HideAll();
 public class TextPopupManager : MonoBehaviour
 {
     private static TextPopupManager instance;
@@ -28,13 +23,13 @@ public class TextPopupManager : MonoBehaviour
     {
         public Text text;
         public CanvasGroup group;
-        public float target;      // 1 = visible, 0 = hidden
-        public float speed = 4f;  // alpha per second
-        public string full = "";  // complete text
-        public bool typing;       // typewriter still running
-        public float cps;         // characters per second
-        public float visible;     // characters revealed so far (float for smooth speed)
-        public int shown = -1;    // characters currently drawn
+        public float target;
+        public float speed = 4f;
+        public string full = "";
+        public bool typing;
+        public float cps;
+        public float visible;
+        public int shown = -1;
     }
 
     private readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>();
@@ -51,7 +46,6 @@ public class TextPopupManager : MonoBehaviour
         if (instance == this) instance = null;
     }
 
-    // Shows (or updates) the pop-up with this id. Using the same id again replaces the old text.
     public void Show(string id, string message, PopupPosition position = PopupPosition.Bottom,
                      Vector2 offset = default(Vector2), int size = 56, Color? color = null, float fadeTime = 0.35f,
                      bool typewriter = true, float charsPerSecond = 35f)
@@ -73,8 +67,8 @@ public class TextPopupManager : MonoBehaviour
             var t = UIBuilder.MakeText(canvasRoot, "Popup " + id, message, size, TextAnchor.MiddleCenter,
                 anchor, basePos + offset, new Vector2(1600f, 300f));
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.supportRichText = true;   // used to hide the not-yet-typed letters (keeps the layout from jumping)
-            var outline = t.gameObject.AddComponent<Outline>();   // black edge so pure text stays readable on any background
+            t.supportRichText = true;
+            var outline = t.gameObject.AddComponent<Outline>();
             outline.effectColor = Color.black;
             outline.effectDistance = new Vector2(3f, -3f);
 
@@ -92,7 +86,6 @@ public class TextPopupManager : MonoBehaviour
         e.text.color = color ?? Color.white;
         e.speed = 1f / Mathf.Max(0.01f, fadeTime);
 
-        // walking into the same Show hitbox again while the text is already up must not restart the typing
         bool restart = e.full != message || e.target < 1f;
         e.target = 1f;
         e.text.gameObject.SetActive(true);
@@ -109,7 +102,6 @@ public class TextPopupManager : MonoBehaviour
         }
     }
 
-    // Letters that are not typed yet stay in the text but fully transparent, so centered text does not shift while typing
     private static void SetTyped(Entry e, int count)
     {
         if (count == e.shown) return;
@@ -118,7 +110,6 @@ public class TextPopupManager : MonoBehaviour
         e.text.text = e.full.Substring(0, count) + "<color=#00000000>" + e.full.Substring(count) + "</color>";
     }
 
-    // Hides one pop-up. Empty id = hide all of them.
     public void Hide(string id = "", float fadeTime = 0.25f)
     {
         if (string.IsNullOrEmpty(id)) { HideAll(fadeTime); return; }
@@ -162,7 +153,7 @@ public class TextPopupManager : MonoBehaviour
         canvasGO.transform.SetParent(transform, false);
         var canvas = canvasGO.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 90;   // below the dialogue box (100)
+        canvas.sortingOrder = 90;
         var scaler = canvasGO.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
