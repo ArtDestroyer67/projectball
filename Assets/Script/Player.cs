@@ -66,6 +66,9 @@ public class Player : MonoBehaviour
     public bool InvincibleWhileSlamming = true;
     public float SlamShakeDuration = 0.25f;
     public float SlamShakeMagnitude = 0.2f;
+    [Tooltip("Slam shockwave = Gamemanager.VFX[this index]")]
+    public int SlamVFXIndex = 2;
+    [Tooltip("Only used as a fallback when Gamemanager.VFX[SlamVFXIndex] is empty (generated ring)")]
     public Color SlamRingColor = new Color(1f, 0.6f, 0.2f, 0.9f);
 
     [Header("Hurt")]
@@ -295,7 +298,10 @@ public class Player : MonoBehaviour
             if (enemy != null) enemy.TakeDamage(SlamDamage);
         }
 
-        ShockwaveRing.Spawn(transform.position, SlamRadius, SlamRingColor);
+        // shockwave = the VFX prefab from Gamemanager (index 2). The generated ring is only a fallback.
+        bool vfxSpawned = Gamemanager.instance != null
+            && Gamemanager.instance.ApplyVFX(SlamVFXIndex, transform.position) != null;
+        if (!vfxSpawned) ShockwaveRing.Spawn(transform.position, SlamRadius, SlamRingColor);
         CameraShake.Shake(SlamShakeDuration, SlamShakeMagnitude);
     }
 

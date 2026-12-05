@@ -109,8 +109,18 @@ public class Gamemanager : MonoBehaviour
         AudioManager.Instance.PlayKey();
         Debug.Log("got key");
     }
-    public void ApplyVFX(int index,GameObject entity){
-        Instantiate(VFX[index],entity.transform.position,Quaternion.identity);
+    public GameObject ApplyVFX(int index,GameObject entity){
+        return ApplyVFX(index, entity.transform.position);
+    }
+
+    // Spawns VFX[index] at a position. Returns the new object, or null when that slot is empty / missing.
+    public GameObject ApplyVFX(int index, Vector3 position){
+        if (VFX == null || index < 0 || index >= VFX.Length || VFX[index] == null)
+        {
+            Debug.LogWarning("Gamemanager: VFX[" + index + "] is not assigned");
+            return null;
+        }
+        return Instantiate(VFX[index], position, Quaternion.identity);
     }
 
     public bool TakeDamage(int amount)
