@@ -238,7 +238,7 @@ public class SettingsPanel : MonoBehaviour
             return;
         }
         resetArmed = false;
-        LevelProgress.ResetAll();
+        Gamemanager.ClearAllRecords();
         AudioManager.Instance.PlayDamage();
         Refresh();
         if (resetLabel != null) resetLabel.text = "PROGRESS RESET";

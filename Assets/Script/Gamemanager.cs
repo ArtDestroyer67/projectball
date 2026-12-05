@@ -208,7 +208,8 @@ public class Gamemanager : MonoBehaviour
         get
         {
             if (!string.IsNullOrEmpty(nextSceneName)) return nextSceneName;
-            return LevelProgress.NextSceneAfter(SceneManager.GetActiveScene().name) ?? "";
+            int i = System.Array.IndexOf(Levels, SceneManager.GetActiveScene().name);
+            return i >= 0 && i + 1 < Levels.Length ? Levels[i + 1] : "";
         }
     }
 
@@ -248,6 +249,30 @@ public class Gamemanager : MonoBehaviour
     {
         PlayerPrefs.DeleteKey(TimeKey(scene));
         PlayerPrefs.DeleteKey(StarsKey(scene));
+    }
+
+    private static readonly string[] Levels = { "Level1", "Level2", "Level3" };
+
+    public static int LevelCount { get { return Levels.Length; } }
+
+    public static int ClearedCount()
+    {
+        int n = 0;
+        foreach (var level in Levels) if (GetBestTime(level) >= 0f) n++;
+        return n;
+    }
+
+    public static int TotalStars()
+    {
+        int n = 0;
+        foreach (var level in Levels) n += GetBestStars(level);
+        return n;
+    }
+
+    public static void ClearAllRecords()
+    {
+        foreach (var level in Levels) ClearRecord(level);
+        PlayerPrefs.Save();
     }
 
     private void SaveRecord()

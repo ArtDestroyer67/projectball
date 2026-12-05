@@ -70,10 +70,10 @@ public class MainMenu : MonoBehaviour
     private void RefreshBest()
     {
         if (bestText == null) return;
-        int cleared = LevelProgress.ClearedCount();
+        int cleared = Gamemanager.ClearedCount();
         if (cleared == 0) { bestText.text = ""; return; }
-        bestText.text = "ชนะแล้ว   " + cleared + " / " + LevelProgress.Count
-                        + "      ดาว   " + LevelProgress.TotalStars() + " / " + (LevelProgress.Count * 3);
+        bestText.text = "ชนะแล้ว   " + cleared + " / " + Gamemanager.LevelCount
+                        + "      ดาว   " + Gamemanager.TotalStars() + " / " + (Gamemanager.LevelCount * 3);
     }
 
     public void OnPlayClicked()
