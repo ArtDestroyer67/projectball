@@ -212,7 +212,7 @@ public class AudioManager : MonoBehaviour
     // which generated theme a scene without its own clip uses
     private static string ThemeKey(string sceneName)
     {
-        if (sceneName == "MainMenu") return "menu";
+        if (sceneName == "MainMenu" || sceneName == MainMenu.MenuSceneName("")) return "menu";
         if (sceneName == "LevelSelect") return "select";
         if (FindFirstObjectByType<BossController>() != null) return "boss";   // boss level = tense track
         return "default";
