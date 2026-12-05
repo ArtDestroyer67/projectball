@@ -64,6 +64,12 @@ public class Player : MonoBehaviour
     public float SlamCooldown = 0.3f;
     [Tooltip("Player cannot be hurt while diving")]
     public bool InvincibleWhileSlamming = true;
+    [Tooltip("Slam hitbox (size) that sits slightly BELOW the ball. Enemies touched by it take the slam damage before they can touch the player")]
+    public Vector2 SlamHitboxSize = new Vector2(1.4f, 0.8f);
+    [Tooltip("Slam hitbox centre relative to the player. Negative Y = lower than the ball")]
+    public Vector2 SlamHitboxOffset = new Vector2(0f, -0.5f);
+    [Tooltip("Player cannot be hurt for this long after a slam lands (enemy under the ball can no longer hurt you right after the slam)")]
+    public float SlamLandGrace = 0.6f;
     public float SlamShakeDuration = 0.25f;
     public float SlamShakeMagnitude = 0.2f;
     [Tooltip("Slam shockwave = Gamemanager.VFX[this index]")]
@@ -93,6 +99,7 @@ public class Player : MonoBehaviour
     private bool slamQueued;
     private float slamStartTime;
     private float nextSlamTime;
+    private readonly HashSet<IDamageable> slamHit = new HashSet<IDamageable>();   // each enemy takes damage once per slam
 
     // Dialogue / cutscenes set this to true to freeze the player's controls (movement, jump, slam, grapple)
     public static bool InputLocked;
@@ -190,6 +197,7 @@ public class Player : MonoBehaviour
                 jumpAble = false;
                 rb2d.linearVelocity = new Vector2(0f, -SlamSpeed);
                 rb2d.angularVelocity = 0f;
+                SlamHitboxDamage();
                 return;
             }
         }
@@ -275,9 +283,22 @@ public class Player : MonoBehaviour
     private void StartSlam()
     {
         slamming = true;
+        slamHit.Clear();
         slamStartTime = Time.time;
         jumpAble = false;
         rb2d.linearVelocity = new Vector2(0f, -SlamSpeed);
+    }
+
+    // Slam hitbox: a box placed slightly below the ball. Enemies in it are hit first (once per slam),
+    // so they take the damage instead of the player.
+    private void SlamHitboxDamage()
+    {
+        Vector2 center = (Vector2)transform.position + SlamHitboxOffset;
+        foreach (var col in Physics2D.OverlapBoxAll(center, SlamHitboxSize, 0f))
+        {
+            var enemy = col.GetComponentInParent<IDamageable>();
+            if (enemy != null && slamHit.Add(enemy)) enemy.TakeDamage(SlamDamage);
+        }
     }
 
     private void Land()
@@ -286,17 +307,17 @@ public class Player : MonoBehaviour
         nextSlamTime = Time.time + SlamCooldown;
         rb2d.linearVelocity = Vector2.zero;
 
-        // damage every enemy in the radius (once each)
-        var hit = new HashSet<IDamageable>();
+        // the ball may be standing on an enemy now: no damage to the player right after landing
+        GiveGrace(SlamLandGrace);
+
+        // last hit with the hitbox + damage every enemy in the radius (once each, enemies already hit by the dive are skipped)
+        SlamHitboxDamage();
         foreach (var col in Physics2D.OverlapCircleAll(transform.position, SlamRadius))
         {
             var enemy = col.GetComponentInParent<IDamageable>();
-            if (enemy != null) hit.Add(enemy);
+            if (enemy != null && slamHit.Add(enemy)) enemy.TakeDamage(SlamDamage);
         }
-        foreach (var enemy in hit)
-        {
-            if (enemy != null) enemy.TakeDamage(SlamDamage);
-        }
+        slamHit.Clear();
 
         // shockwave = the VFX prefab from Gamemanager (index 2). The generated ring is only a fallback.
         bool vfxSpawned = Gamemanager.instance != null
@@ -309,6 +330,8 @@ public class Player : MonoBehaviour
     {
         Gizmos.color = new Color(1f, 0.6f, 0.2f, 0.8f);
         Gizmos.DrawWireSphere(transform.position, SlamRadius);
+        Gizmos.color = new Color(1f, 0.1f, 0.1f, 0.9f);
+        Gizmos.DrawWireCube((Vector2)transform.position + SlamHitboxOffset, SlamHitboxSize);   // slam hitbox
     }
 
     private void Walk(bool grounded, bool wall)
