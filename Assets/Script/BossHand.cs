@@ -8,7 +8,7 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class BossHand : MonoBehaviour, IDamageable
 {
-    public enum Pattern { Spread, Wave, Aimed }
+    public enum Pattern { Spread, Blast, Aimed }
 
     [Header("Health")]
     public int maxHealth = 6;
@@ -25,7 +25,7 @@ public class BossHand : MonoBehaviour, IDamageable
     public float bobAmount = 0.15f;
 
     [Header("Attack")]
-    public Pattern[] patterns = { Pattern.Spread, Pattern.Wave, Pattern.Aimed };
+    public Pattern[] patterns = { Pattern.Spread, Pattern.Blast, Pattern.Aimed };
     public float warnTime = 0.6f;
     public float cooldownTime = 4f;
     public int waves = 3;
@@ -35,11 +35,24 @@ public class BossHand : MonoBehaviour, IDamageable
     public float projectileSpeed = 6f;
     public float projectileSize = 0.6f;
     public Color projectileColor = new Color(1f, 0.25f, 0.2f, 1f);
+    [Tooltip("Optional bullet picture. Empty = glowing circle")]
     public Sprite projectileSprite;
+    [Tooltip("Tint the sprite with the projectile color (off = sprite keeps its own colors)")]
+    public bool tintSprite;
+    public bool rotateProjectileSprite = true;
+
+    [Header("Blast pattern (queue of bullets sweeping downward)")]
+    public int blastCount = 9;
+    [Tooltip("Seconds between two bullets of the queue")]
+    public float blastInterval = 0.1f;
+    [Tooltip("The queue starts this many degrees above the aim line and ends this many degrees below it")]
+    public float blastSweepAngle = 45f;
+    public float blastSpeed = 1.3f;
 
     [Header("Contact with the player")]
     public int contactDamage = 1;
     public int stompDamage = 2;
+    public int dashDamage = 2;
     public float stompBounce = 9f;
 
     [Header("Look")]
@@ -118,7 +131,8 @@ public class BossHand : MonoBehaviour, IDamageable
             patternIndex++;
             for (int i = 0; i < waves && !dead && !GameOver(); i++)
             {
-                Fire(pattern, i);
+                if (pattern == Pattern.Blast) yield return FireBlast();
+                else Fire(pattern);
                 yield return new WaitForSeconds(waveInterval);
             }
 
@@ -135,43 +149,55 @@ public class BossHand : MonoBehaviour, IDamageable
         return gm != null && gm.isEndGame;
     }
 
-    private void Fire(Pattern pattern, int waveIndex)
+    private Vector2 Muzzle() { return (Vector2)transform.position + muzzleOffset; }
+
+    // angle (degrees) from the hand toward the player
+    private float AimAngle(Vector2 from)
     {
-        Vector2 muzzle = (Vector2)transform.position + muzzleOffset;
         Vector2 aim = Vector2.down;
         var gm = Gamemanager.instance;
-        if (gm != null && gm.player != null)
-            aim = (Vector2)gm.player.transform.position - muzzle;
+        if (gm != null && gm.player != null) aim = (Vector2)gm.player.transform.position - from;
         if (aim.sqrMagnitude < 0.01f) aim = Vector2.down;
-        aim.Normalize();
-        float baseAngle = Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg;
+        return Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg;
+    }
 
-        switch (pattern)
+    private void Fire(Pattern pattern)
+    {
+        Vector2 muzzle = Muzzle();
+        float baseAngle = AimAngle(muzzle);
+
+        if (pattern == Pattern.Spread)
         {
-            case Pattern.Spread:
+            // fan of bullets, every second one sways the other way (up/down)
+            const int count = 5;
+            for (int i = 0; i < count; i++)
             {
-                // fan of bullets, every second one sways the other way (up/down)
-                const int count = 5;
-                for (int i = 0; i < count; i++)
-                {
-                    float angle = baseAngle + Mathf.Lerp(-40f, 40f, i / (float)(count - 1));
-                    Shoot(muzzle, angle, 1.0f, 3f, (i % 2 == 0) ? 1f : -1f);
-                }
-                break;
+                float angle = baseAngle + Mathf.Lerp(-40f, 40f, i / (float)(count - 1));
+                Shoot(muzzle, angle, 1f, 3f, (i % 2 == 0) ? 1f : -1f);
             }
-            case Pattern.Wave:
-            {
-                // three bullets in a row with a big wave motion
-                for (int i = -1; i <= 1; i++)
-                    Shoot(muzzle, baseAngle + i * 8f, 0.9f, 4f, (waveIndex % 2 == 0) ? 1f : -1f, 1.6f);
-                break;
-            }
-            default: // Aimed
-            {
-                for (int i = -1; i <= 1; i++)
-                    Shoot(muzzle, baseAngle + i * 6f, 1.5f, 0f, 1f);
-                break;
-            }
+        }
+        else // Aimed: three fast bullets
+        {
+            for (int i = -1; i <= 1; i++) Shoot(muzzle, baseAngle + i * 6f, 1.5f, 0f, 1f);
+        }
+    }
+
+    // BLAST: bullets leave one after another (a queue). The aim line is locked when the blast starts,
+    // and every bullet is shot a bit lower than the one before -> a fast sweep from top to bottom.
+    // There are gaps in time, so the player can dodge between the bullets.
+    private IEnumerator FireBlast()
+    {
+        float baseAngle = AimAngle(Muzzle());
+        float direction = Mathf.Cos(baseAngle * Mathf.Deg2Rad) >= 0f ? 1f : -1f;   // +angle = up when aiming right, -angle = up when aiming left
+        float startAngle = baseAngle + direction * blastSweepAngle;
+        float endAngle = baseAngle - direction * blastSweepAngle;
+        int count = Mathf.Max(2, blastCount);
+
+        for (int i = 0; i < count && !dead && !GameOver(); i++)
+        {
+            float angle = Mathf.Lerp(startAngle, endAngle, i / (float)(count - 1));
+            Shoot(Muzzle(), angle, blastSpeed, 0f, 1f);
+            yield return new WaitForSeconds(blastInterval);
         }
     }
 
@@ -179,7 +205,8 @@ public class BossHand : MonoBehaviour, IDamageable
     {
         float rad = angleDeg * Mathf.Deg2Rad;
         BossProjectile.Spawn(pos, new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)), projectileSpeed * speedMul,
-            projectileDamage, swayAmount, sway, swaySign, 6f, projectileSize, projectileColor, projectileSprite);
+            projectileDamage, swayAmount, sway, swaySign, 6f, projectileSize,
+            (projectileSprite != null && !tintSprite) ? Color.white : projectileColor, projectileSprite, rotateProjectileSprite);
     }
 
     // ---------------------------------------------------------------- movement
@@ -258,6 +285,13 @@ public class BossHand : MonoBehaviour, IDamageable
         Player player = c.collider.GetComponentInParent<Player>();
         if (player == null) return;
 
+        // dashing into the hand = player hits the hand (never hurts the player)
+        if (player.IsDashing)
+        {
+            TakeDamage(dashDamage);
+            return;
+        }
+
         // player lands on top of the hand (or slams into it) = player hits the hand
         bool fromAbove = c.collider.bounds.min.y >= body.bounds.max.y - 0.25f;
         if (fromAbove || player.IsSlamming)
@@ -268,7 +302,7 @@ public class BossHand : MonoBehaviour, IDamageable
             return;
         }
 
-        if (player.IsInvincible) return;
+        if (player.IsInvincible || Time.time < invincibleUntil) return;   // just got hit = no counter damage
         var gm = Gamemanager.instance;
         if (gm == null) return;
         bool isDeath = gm.TakeDamage(contactDamage);

@@ -266,6 +266,8 @@ public class PoleAbility : MonoBehaviour
     {
         if (enemy == null || !hitEnemies.Add(enemy)) return false;
         enemy.TakeDamage(dashDamage);
+        var self = GetComponent<Player>();
+        if (self != null) self.GiveGrace(0.6f);
         return true;
     }
 

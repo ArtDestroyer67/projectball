@@ -13,6 +13,10 @@ public class BossController : MonoBehaviour
     public BossHand leftHand;
     public BossHand rightHand;
 
+    [Header("Projectiles")]
+    [Tooltip("Bullet picture for both hands (a hand's own sprite wins). Empty = glowing circle")]
+    public Sprite projectileSprite;
+
     [Header("Boss")]
     public string bossName = "THE HANDS";
     [Tooltip("Boss face shown in the dialogue box")]
@@ -54,6 +58,11 @@ public class BossController : MonoBehaviour
 
     private void Start()
     {
+        if (projectileSprite != null)
+        {
+            if (leftHand != null && leftHand.projectileSprite == null) leftHand.projectileSprite = projectileSprite;
+            if (rightHand != null && rightHand.projectileSprite == null) rightHand.projectileSprite = projectileSprite;
+        }
         if (leftHand != null) leftHand.Died += OnHandDied;
         if (rightHand != null) rightHand.Died += OnHandDied;
         healthBar = BossHealthBar.Create(bossName, leftHand, rightHand);

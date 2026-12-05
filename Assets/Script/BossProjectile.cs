@@ -11,12 +11,13 @@ public class BossProjectile : MonoBehaviour
 
     private Rigidbody2D rb;
     private SpriteRenderer sr;
+    private CircleCollider2D col;
     private Vector2 origin, dir, perp;
     private float speed, swayAmount, swayFrequency, swaySign, age, life;
     private int damage;
 
     public static BossProjectile Spawn(Vector2 position, Vector2 direction, float speed, int damage,
-        float swayAmount, float swayFrequency, float swaySign, float lifetime, float size, Color color, Sprite sprite = null)
+        float swayAmount, float swayFrequency, float swaySign, float lifetime, float size, Color color, Sprite sprite = null, bool rotateToDirection = true)
     {
         BossProjectile p = null;
         while (pool.Count > 0 && p == null) p = pool.Pop();   // skip objects destroyed by a scene change
@@ -37,6 +38,10 @@ public class BossProjectile : MonoBehaviour
         p.sr.color = color;
         p.transform.localScale = Vector3.one * size;
         p.transform.position = position;
+        // hitbox follows the sprite size; sprite faces the way it flies
+        p.col.radius = sprite != null ? Mathf.Min(sprite.bounds.extents.x, sprite.bounds.extents.y) * 0.9f : 0.4f;
+        float angle = (sprite != null && rotateToDirection) ? Mathf.Atan2(p.dir.y, p.dir.x) * Mathf.Rad2Deg : 0f;
+        p.transform.rotation = Quaternion.Euler(0f, 0f, angle);
         p.gameObject.SetActive(true);
         p.rb.position = position;
         return p;
@@ -56,6 +61,7 @@ public class BossProjectile : MonoBehaviour
         rb.gravityScale = 0f;
         var p = go.AddComponent<BossProjectile>();
         p.rb = rb;
+        p.col = col;
         p.sr = sr;
         return p;
     }

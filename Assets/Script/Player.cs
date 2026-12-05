@@ -88,9 +88,15 @@ public class Player : MonoBehaviour
     // Dialogue / cutscenes set this to true to freeze the player's controls (movement, jump, slam, grapple)
     public static bool InputLocked;
 
+    private float graceUntil = -10f;
+
     private bool HurtActive { get { return Time.time < invincibleUntil; } }
-    public bool IsInvincible { get { return HurtActive || (pole != null && pole.IsDashing) || (InvincibleWhileSlamming && slamming); } }
+    public bool IsInvincible { get { return HurtActive || Time.time < graceUntil || (pole != null && pole.IsDashing) || (InvincibleWhileSlamming && slamming); } }
     public bool IsSlamming { get { return slamming; } }
+    public bool IsDashing { get { return pole != null && pole.IsDashing; } }
+
+    // Short protection after the player HITS something (so the hit target cannot hurt back in the same moment)
+    public void GiveGrace(float seconds) { graceUntil = Mathf.Max(graceUntil, Time.time + seconds); }
 
     void Start()
     {
