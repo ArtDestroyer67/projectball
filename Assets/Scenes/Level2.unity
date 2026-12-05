@@ -201635,10 +201635,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6167389959541964538, guid: c07573626902ca74cbb4e4aec55012f0, type: 3}
-      propertyPath: reachMultiplier
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 8616516828952971914, guid: c07573626902ca74cbb4e4aec55012f0, type: 3}
       propertyPath: m_Name
       value: GreenGrapple (1)
@@ -201840,10 +201836,6 @@ PrefabInstance:
     - target: {fileID: 3166220683431707028, guid: c07573626902ca74cbb4e4aec55012f0, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6167389959541964538, guid: c07573626902ca74cbb4e4aec55012f0, type: 3}
-      propertyPath: reachMultiplier
-      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8616516828952971914, guid: c07573626902ca74cbb4e4aec55012f0, type: 3}
       propertyPath: m_Name

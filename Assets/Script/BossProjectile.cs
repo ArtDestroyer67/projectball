@@ -12,9 +12,8 @@ public class BossProjectile : MonoBehaviour
     private CircleCollider2D col;
     private Vector2 origin, dir, perp;
     private float speed, swayAmount, swayFrequency, swaySign, age, life;
-    private int damage;
 
-    public static BossProjectile Spawn(Vector2 position, Vector2 direction, float speed, int damage,
+    public static BossProjectile Spawn(Vector2 position, Vector2 direction, float speed,
         float swayAmount, float swayFrequency, float swaySign, float lifetime, float size, Color color, Sprite sprite = null, bool rotateToDirection = true)
     {
         BossProjectile p = null;
@@ -25,7 +24,6 @@ public class BossProjectile : MonoBehaviour
         p.dir = direction.normalized;
         p.perp = new Vector2(-p.dir.y, p.dir.x);
         p.speed = speed;
-        p.damage = damage;
         p.swayAmount = swayAmount;
         p.swayFrequency = swayFrequency;
         p.swaySign = swaySign;
@@ -102,7 +100,7 @@ public class BossProjectile : MonoBehaviour
             var gm = Gamemanager.instance;
             if (gm != null)
             {
-                bool isDeath = gm.TakeDamage(damage);
+                bool isDeath = gm.TakeDamage(1);
                 if (isDeath) Destroy(other.gameObject);
                 else if (player != null) player.Hurt(transform.position);
             }

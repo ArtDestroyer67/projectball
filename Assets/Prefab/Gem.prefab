@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2886240485703575590}
   - component: {fileID: 5373157247891758549}
   - component: {fileID: 4453550317779060908}
+  - component: {fileID: 7340518269417253061}
   - component: {fileID: 5191914363426215866}
   m_Layer: 0
   m_Name: Gem
@@ -101,9 +102,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7975af2e92546b0ba0e762db525008f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gemColor: {r: 0.25, g: 0.9, b: 1, a: 1}
-  bobHeight: 0.12
-  bobSpeed: 2
 --- !u!58 &5191914363426215866
 CircleCollider2D:
   m_ObjectHideFlags: 0
@@ -140,3 +138,17 @@ CircleCollider2D:
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_Radius: 1.3
+--- !u!114 &7340518269417253061
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6909191661122015299}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d2970985ee047c599c7946496bc2f4e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  height: 0.12
+  speed: 2

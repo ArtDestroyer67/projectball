@@ -18,7 +18,6 @@ public class PoleAbility : MonoBehaviour
     public float arriveRadius = 0.6f;
 
     public float dashSpeed = 22f;
-    public int dashDamage = 1;
     [Tooltip("Bounce away speed when the dash hits an enemy")]
     public float enemyHitBounceSpeed = 8f;
     public float enemyHitBounceUp = 4f;
@@ -255,7 +254,7 @@ public class PoleAbility : MonoBehaviour
 
         savedGravity = rb.gravityScale;
         rb.gravityScale = 0f;
-        currentDashSpeed = dashSpeed * Mathf.Max(0.01f, target.speedMultiplier);
+        currentDashSpeed = dashSpeed;
         rb.linearVelocity = dashDirection * currentDashSpeed;
 
         timeLimit = Time.time + toPole.magnitude / currentDashSpeed + 0.25f;
@@ -266,7 +265,7 @@ public class PoleAbility : MonoBehaviour
     bool HitEnemy(IDamageable enemy)
     {
         if (enemy == null || !hitEnemies.Add(enemy)) return false;
-        enemy.TakeDamage(dashDamage);
+        enemy.TakeDamage(1);
         var self = GetComponent<Player>();
         if (self != null) self.GiveGrace(0.6f);
         return true;
@@ -314,12 +313,10 @@ public class PoleAbility : MonoBehaviour
         Vector2 toPole = (Vector2)target.transform.position - rb.position;
         Vector2 gravity = Physics2D.gravity * rb.gravityScale;
 
-        float speed = launchSpeed * Mathf.Max(0.01f, target.speedMultiplier);
-        float flightTime = toPole.magnitude / speed;
+        float flightTime = toPole.magnitude / launchSpeed;
         flightTime = Mathf.Clamp(flightTime, minFlightTime, maxFlightTime);
 
         Vector2 velocity = toPole / flightTime - 0.5f * gravity * (flightTime + Time.fixedDeltaTime);
-        velocity *= Mathf.Max(0f, target.reachMultiplier);
 
         savedDrag = rb.linearDamping;
         rb.linearDamping = 0f;

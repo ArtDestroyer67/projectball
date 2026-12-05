@@ -456,8 +456,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 042738a6cea9b6842988edd228aec5c9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  topNormalThreshold: 0.5
-  teleportCarry: 0
 --- !u!1001 &64085854
 PrefabInstance:
   m_ObjectHideFlags: 0

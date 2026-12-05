@@ -2,19 +2,9 @@ using UnityEngine;
 
 public class Gem : MonoBehaviour
 {
-    public Color gemColor = new Color(0.25f, 0.9f, 1f);
-    [Tooltip("Floating up/down distance")]
-    public float bobHeight = 0.12f;
-    public float bobSpeed = 2f;
-
-    private Vector3 startPos;
-    private float phase;
-
     private void Awake()
     {
         EnsureSetup();
-        startPos = transform.position;
-        phase = Random.value * 6.28f;
     }
 
     public void EnsureSetup()
@@ -30,11 +20,6 @@ public class Gem : MonoBehaviour
             col = c;
         }
         col.isTrigger = true;
-    }
-
-    private void Update()
-    {
-        transform.position = startPos + Vector3.up * (Mathf.Sin(Time.time * bobSpeed + phase) * bobHeight);
     }
 
     private void OnTriggerEnter2D(Collider2D collision)

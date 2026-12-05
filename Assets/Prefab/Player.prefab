@@ -453,7 +453,6 @@ MonoBehaviour:
   hoverRadius: 2
   arriveRadius: 0.45
   dashSpeed: 22
-  dashDamage: 1
   enemyHitBounceSpeed: 8
   enemyHitBounceUp: 4
   enemyHitBounceLock: 0.35

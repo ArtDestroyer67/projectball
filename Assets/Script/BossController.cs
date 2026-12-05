@@ -1,6 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.Events;
 
 public class BossController : MonoBehaviour
 {
@@ -30,11 +29,6 @@ public class BossController : MonoBehaviour
     public float barsTime = 0.9f;
     [Tooltip("Seconds between the death of the last hand and the win screen")]
     public float winDelay = 2.5f;
-
-    [Header("Events")]
-    public UnityEvent onEncounterStart;
-    public UnityEvent onFightStart;
-    public UnityEvent onBossDefeated;
 
     [Header("Health bar")]
     public BossHealthBar healthBar;
@@ -81,7 +75,6 @@ public class BossController : MonoBehaviour
 
     private IEnumerator Encounter()
     {
-        onEncounterStart.Invoke();
         AudioManager.Instance.PlayBossIntro();
 
         Player.InputLocked = true;
@@ -100,7 +93,6 @@ public class BossController : MonoBehaviour
         if (healthBar != null) healthBar.Show(true);
         if (leftHand != null) leftHand.Activate(0.5f);
         if (rightHand != null) rightHand.Activate(2.5f);
-        onFightStart.Invoke();
     }
 
     private DialogueLine[] WithPortrait(DialogueLine[] lines)
@@ -125,7 +117,6 @@ public class BossController : MonoBehaviour
     {
         defeated = true;
         if (healthBar != null) healthBar.Show(false);
-        onBossDefeated.Invoke();
 
         for (int i = 0; i < 4; i++)
         {

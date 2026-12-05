@@ -28,7 +28,6 @@ public class BossHand : MonoBehaviour, IDamageable
     public int waves = 3;
     public float waveInterval = 0.55f;
     public Vector2 muzzleOffset = new Vector2(0f, -0.4f);
-    public int projectileDamage = 1;
     public float projectileSpeed = 6f;
     public float projectileSize = 0.6f;
     public Color projectileColor = new Color(1f, 0.25f, 0.2f, 1f);
@@ -47,7 +46,6 @@ public class BossHand : MonoBehaviour, IDamageable
     public float blastSpeed = 1.3f;
 
     [Header("Contact with the player")]
-    public int contactDamage = 1;
     public int stompDamage = 2;
     public int dashDamage = 2;
     public float stompBounce = 9f;
@@ -195,7 +193,7 @@ public class BossHand : MonoBehaviour, IDamageable
     {
         float rad = angleDeg * Mathf.Deg2Rad;
         BossProjectile.Spawn(pos, new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)), projectileSpeed * speedMul,
-            projectileDamage, swayAmount, sway, swaySign, 6f, projectileSize,
+            swayAmount, sway, swaySign, 6f, projectileSize,
             (projectileSprite != null && !tintSprite) ? Color.white : projectileColor, projectileSprite, rotateProjectileSprite);
     }
 
@@ -296,7 +294,7 @@ public class BossHand : MonoBehaviour, IDamageable
         if (player.IsInvincible || Time.time < invincibleUntil) return;
         var gm = Gamemanager.instance;
         if (gm == null) return;
-        bool isDeath = gm.TakeDamage(contactDamage);
+        bool isDeath = gm.TakeDamage(1);
         if (isDeath) Destroy(c.gameObject);
         else player.Hurt(transform.position);
     }
