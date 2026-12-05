@@ -23,10 +23,10 @@ public class SensorMover : MonoBehaviour
     public Transform sensorCenter;
 
     [Header("Events")]
-    public UnityEvent onPlayerEnter;
+    [Tooltip("Called every physics step while the player is inside the sensor radius")]
+    public UnityEvent onPlayerStay;
+    [Tooltip("Called once when the player leaves the sensor radius")]
     public UnityEvent onPlayerExit;
-    public UnityEvent onReachPoint2;
-    public UnityEvent onReachPoint1;
 
     private Rigidbody2D rb;
     private Vector2 pos1, pos2, sensorPos;
@@ -47,11 +47,9 @@ public class SensorMover : MonoBehaviour
     private void FixedUpdate()
     {
         bool near = PlayerInRange();
-        if (near != wasNear)
-        {
-            wasNear = near;
-            if (near) onPlayerEnter.Invoke(); else onPlayerExit.Invoke();
-        }
+        if (near) onPlayerStay.Invoke();
+        else if (wasNear) onPlayerExit.Invoke();
+        wasNear = near;
 
         if (near != lastGoalWasTwo) { lastGoalWasTwo = near; arrived = false; }
         if (arrived) return;   // nothing to do while resting
@@ -63,11 +61,7 @@ public class SensorMover : MonoBehaviour
         if (rb != null) rb.MovePosition(next);
         else transform.position = new Vector3(next.x, next.y, transform.position.z);
 
-        if ((next - goal).sqrMagnitude < 0.0001f)
-        {
-            arrived = true;
-            if (near) onReachPoint2.Invoke(); else onReachPoint1.Invoke();
-        }
+        if ((next - goal).sqrMagnitude < 0.0001f) arrived = true;
     }
 
     private bool PlayerInRange()
