@@ -37,13 +37,6 @@ public class IntroCutscene : MonoBehaviour
     [Tooltip("ON: fade only when the picture changes. Same picture (or empty) as the previous slide = no fade, only the text changes.")]
     public bool fadeOnlyWithSprite = true;
 
-    [Header("Text box")]
-    [Tooltip("Text is laid out like a document: justified, word-wrapped, and shrunk to fit inside the Story box.")]
-    public bool fitTextToBox = true;
-    public float minFontSize = 24f;
-    public float maxFontSize = 52f;
-    public Vector4 textMargin = new Vector4(30f, 20f, 30f, 20f);   // left, top, right, bottom
-
     [Header("Advance (dialogue style)")]
     [Tooltip("Press Space: 1st press finishes the typing, 2nd press goes to the next slide.")]
     public bool pressToAdvance = true;
@@ -96,7 +89,6 @@ public class IntroCutscene : MonoBehaviour
                 "Right-click the component > 'Build Intro Canvas In Scene' to make it editable.");
             BuildCanvas();
         }
-        ApplyTextBox();
         slideGroup.alpha = 0f;   // scene copy may be left visible for editing
         fadeGroup.alpha = 1f;
         startTime = Time.unscaledTime;
@@ -217,19 +209,6 @@ public class IntroCutscene : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- UI
-    private void ApplyTextBox()
-    {
-        if (!fitTextToBox || storyText == null) return;
-        storyText.alignment = TextAlignmentOptions.TopJustified;
-        storyText.textWrappingMode = TextWrappingModes.Normal;
-        storyText.overflowMode = TextOverflowModes.Truncate;
-        storyText.enableAutoSizing = true;
-        storyText.fontSizeMin = minFontSize;
-        storyText.fontSizeMax = maxFontSize;
-        storyText.margin = textMargin;
-        storyText.maxVisibleCharacters = 99999;
-    }
-
     private bool HasCanvas() { return slideGroup && fadeGroup && slideImage && storyText; }
 
     private void SetupAudio()
