@@ -48,6 +48,12 @@ public class Player : MonoBehaviour
     private Vector2 platformVelocity;
     private float wallNormalX;
 
+    [Header("Moving platforms")]
+    [Tooltip("ON: the Player becomes a child of a moving platform while standing on it and is un-parented when it jumps / leaves (no inherited speed = no far jump). OFF: old velocity-follow behaviour")]
+    public bool ParentToMovingPlatforms = true;
+    private Transform ridingPlatform;
+    private Transform originalParent;
+
     [Header("Ground slam (press Ctrl in the air)")]
     [Tooltip("Dive speed (units per second)")]
     public float SlamSpeed = 24f;
@@ -202,6 +208,16 @@ public class Player : MonoBehaviour
         Transform ground = touchingGroundTransform;
         touchingGroundTransform = null;
 
+        if (ParentToMovingPlatforms)
+        {
+            // the transform hierarchy carries us, so no velocity is added in Walk()
+            platformVelocity = Vector2.zero;
+            lastPlatform = null;
+            if (grounded && ground != null && IsMovingPlatform(ground)) AttachToPlatform(ground);
+            else DetachFromPlatform();
+            return;
+        }
+
         if (grounded && ground != null)
         {
             Vector2 pos = ground.position;
@@ -215,6 +231,31 @@ public class Player : MonoBehaviour
             lastPlatform = null;
         }
     }
+
+    private static bool IsMovingPlatform(Transform t)
+    {
+        return t.GetComponentInParent<WaypointMover>() != null
+            || t.GetComponentInParent<SensorMover>() != null
+            || t.GetComponentInParent<PlatformCarry>() != null;
+    }
+
+    private void AttachToPlatform(Transform platform)
+    {
+        if (ridingPlatform == platform) return;
+        if (ridingPlatform == null) originalParent = transform.parent;
+        ridingPlatform = platform;
+        transform.SetParent(platform, true);
+    }
+
+    // Un-parent (called when the player leaves the platform or jumps)
+    private void DetachFromPlatform()
+    {
+        if (ridingPlatform == null) return;
+        ridingPlatform = null;
+        transform.SetParent(originalParent, true);
+    }
+
+    private void OnDisable() { DetachFromPlatform(); }
 
     // Called by hits / grapple: throws the player away and gives up steering for a moment
     public void Bounce(Vector2 velocity, float lockTime)
@@ -316,6 +357,7 @@ public class Player : MonoBehaviour
         v.y = 0f;
         rb2d.linearVelocity = v;
 
+        DetachFromPlatform();   // jump off = un-parent first
         rb2d.AddForce(Vector2.up * JumpForce, ForceMode2D.Impulse);
         lastJumpTime = Time.time;
         lastGroundedTime = -10f;
