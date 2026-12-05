@@ -32,12 +32,6 @@ public class MainMenu : MonoBehaviour
     [Tooltip("How many tiles fit across the screen")]
     public float tileCount = 4f;
 
-    [Header("Look (your own design is never moved or recoloured)")]
-    [Tooltip("Camera background = pure white (Portal style). Turn off to use your own camera colour")]
-    public bool pureWhiteBackground = true;
-    [Tooltip("Title gently pulses. Turn off for a still title")]
-    public bool pulseTitle = true;
-
     [Header("Default UI (built automatically when empty)")]
     public bool autoBuildUI = true;
     public Text titleText;
@@ -46,17 +40,6 @@ public class MainMenu : MonoBehaviour
     public Button settingsButton;
     public Text bestText;
 
-    // The scene that is first in Build Settings is the main menu (Tools > Ball > Choose Main Menu Scene)
-    public static string MenuSceneName(string fallback = "MainMenu")
-    {
-        if (SceneManager.sceneCountInBuildSettings > 0)
-        {
-            string path = SceneUtility.GetScenePathByBuildIndex(0);
-            if (!string.IsNullOrEmpty(path)) return System.IO.Path.GetFileNameWithoutExtension(path);
-        }
-        return fallback;
-    }
-
     private SettingsPanel settingsPanel;
     private static readonly Vector2 ButtonSize = new Vector2(520, 120);
     private static readonly Color SettingsColor = new Color(0.25f, 0.4f, 0.7f, 1f);
@@ -64,11 +47,6 @@ public class MainMenu : MonoBehaviour
     private void Awake()
     {
         Time.timeScale = 1f;
-        if (pureWhiteBackground)
-        {
-            var cam = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
-            if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.white; }
-        }
         AudioManager.Instance.PlayBgm();   // the menu has its own music
         if (autoBuildUI && playButton == null) BuildDefaultUI(true);
         EnsureSettingsButton();
@@ -79,29 +57,37 @@ public class MainMenu : MonoBehaviour
         RefreshBest();
     }
 
-    // Uses the Settings button you placed in the scene (child named "Settings Button").
-    // Only if there is none, one is added under Play. Your Play / Quit positions are never changed.
+    // The menu saved in the scene was built before the Settings button existed:
+    // add the button at runtime and re-space Play / Settings / Quit. (A freshly built menu already has it.)
     private void EnsureSettingsButton()
     {
         if (settingsButton != null || playButton == null) return;
 
-        var existing = playButton.transform.parent.Find("Settings Button");
-        if (existing != null)
-        {
-            settingsButton = existing.GetComponent<Button>();
-            if (settingsButton != null) { settingsButton.onClick.AddListener(OnSettingsClicked); return; }
-        }
-
         var playRt = (RectTransform)playButton.transform;
         settingsButton = UIBuilder.MakeButton(playRt.parent, "Settings Button", "SETTINGS", playRt.anchorMin,
-            Vector2.zero, playRt.sizeDelta, SettingsColor);
-        ((RectTransform)settingsButton.transform).anchoredPosition = playRt.anchoredPosition + new Vector2(0, -135);
+            Vector2.zero, ButtonSize, SettingsColor);
         settingsButton.onClick.AddListener(OnSettingsClicked);
+        LayoutButtons();
+    }
+
+    private void LayoutButtons()
+    {
+        PlaceButton(playButton, 0, -20);
+        PlaceButton(settingsButton, 0, -155);
+        PlaceButton(quitButton, 0, -290);
+    }
+
+    private static void PlaceButton(Button b, float x, float y)
+    {
+        if (b == null) return;
+        var rt = (RectTransform)b.transform;
+        rt.sizeDelta = ButtonSize;
+        rt.anchoredPosition = new Vector2(x, y);
     }
 
     private void Update()
     {
-        if (pulseTitle && titleText != null)
+        if (titleText != null)
         {
             float s = 1f + 0.025f * Mathf.Sin(Time.unscaledTime * 2.2f);
             titleText.rectTransform.localScale = new Vector3(s, s, 1f);

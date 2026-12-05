@@ -99,7 +99,7 @@ public static class BallMenuSetup
         return AssetDatabase.LoadAssetAtPath<Texture2D>(BgPath);
     }
 
-    public static void PutFirstInBuildSettings(string path)
+    static void PutFirstInBuildSettings(string path)
     {
         var list = EditorBuildSettings.scenes.Where(s => s.path != path).ToList();
         list.Insert(0, new EditorBuildSettingsScene(path, true));

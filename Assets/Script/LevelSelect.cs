@@ -225,7 +225,7 @@ public class LevelSelect : MonoBehaviour
         loading = true;
         AudioManager.Instance.PlayClick();
         Time.timeScale = 1f;
-        SceneManager.LoadScene(MainMenu.MenuSceneName(menuSceneName));
+        SceneManager.LoadScene(menuSceneName);
     }
 
     private void Say(string text)
