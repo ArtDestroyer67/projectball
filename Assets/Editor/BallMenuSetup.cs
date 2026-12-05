@@ -93,13 +93,13 @@ public static class BallMenuSetup
         }
 
         // pure white behind everything
-        var cam = Camera.main != null ? Camera.main : Object.FindFirstObjectByType<Camera>();
-        if (cam != null)
+        var menuCam = Camera.main != null ? Camera.main : Object.FindFirstObjectByType<Camera>();
+        if (menuCam != null)
         {
-            Undo.RecordObject(cam, "White camera");
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Color.white;
-            EditorUtility.SetDirty(cam);
+            Undo.RecordObject(menuCam, "White camera");
+            menuCam.clearFlags = CameraClearFlags.SolidColor;
+            menuCam.backgroundColor = Color.white;
+            EditorUtility.SetDirty(menuCam);
         }
 
         EditorUtility.SetDirty(menu);
