@@ -26,8 +26,7 @@ public class BossController : MonoBehaviour
     public float bodyBobAmount = 0.25f;
 
     [Header("Dialogue")]
-    public DialogueLine[] trashTalk;
-    public DialogueLine[] attackExplanation;
+    public DialogueLine[] Dialogue;
 
     [Header("Timing")]
     public float barsTime = 0.9f;
@@ -45,14 +44,12 @@ public class BossController : MonoBehaviour
 
     private void Reset()
     {
-        trashTalk = DefaultTrashTalk();
-        attackExplanation = DefaultAttackTalk();
+        Dialogue = DefaultDialogue();
     }
 
     private void Awake()
     {
-        if (trashTalk == null || trashTalk.Length == 0) trashTalk = DefaultTrashTalk();
-        if (attackExplanation == null || attackExplanation.Length == 0) attackExplanation = DefaultAttackTalk();
+        if (Dialogue == null || Dialogue.Length == 0) Dialogue = DefaultDialogue();
         if (body != null) bodyStart = body.position;
     }
 
@@ -93,9 +90,7 @@ public class BossController : MonoBehaviour
 
         // 2) trash talk, then explanation (player stays frozen between the two)
         var dialogue = DialogueManager.Instance;
-        dialogue.Play(WithPortrait(trashTalk), true, 0f, null, false);
-        yield return dialogue.WaitUntilClosed();
-        dialogue.Play(WithPortrait(attackExplanation), true, 0f, null, false);
+        dialogue.Play(WithPortrait(Dialogue), true, 0f, null, false);
         yield return dialogue.WaitUntilClosed();
 
         // 3) borders out, health bar in, fight!
@@ -156,7 +151,7 @@ public class BossController : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- default texts (edit them in the Inspector)
-    private static DialogueLine[] DefaultTrashTalk()
+    private static DialogueLine[] DefaultDialogue()
     {
         return new[]
         {

@@ -123307,7 +123307,7 @@ GameObject:
   - component: {fileID: 1236972641}
   - component: {fileID: 1236972640}
   - component: {fileID: 1236972643}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Grid_Ignore
   m_TagString: Untagged
   m_Icon: {fileID: 0}

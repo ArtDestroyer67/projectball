@@ -446,7 +446,7 @@ MonoBehaviour:
   dashface: {fileID: 1339877721819946810}
   blockMask:
     serializedVersion: 2
-    m_Bits: 191
+    m_Bits: 187
   idleAlpha: 0.7
   blockedColor: {r: 1, g: 0.2, b: 0.2, a: 0.8}
   trail: {fileID: 8805973996988611154}

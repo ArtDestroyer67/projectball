@@ -58105,30 +58105,17 @@ MonoBehaviour:
   portrait: {fileID: 21300000, guid: 2e4a6dcfebd7b594290fa378a797b44f, type: 3}
   body: {fileID: 1335214911}
   bodyBobAmount: 0.25
-  trashTalk:
-  - speaker: 
-    text: Well, well... a little ball rolled into MY room.
-    portrait: {fileID: 0}
-  - speaker: 
-    text: Did you really think you could roll past us? Adorable.
-    portrait: {fileID: 0}
-  - speaker: 
-    text: I have squashed tougher balls than you. Rubber ones. Steel ones. Funny
-      ones.
-    portrait: {fileID: 0}
-  attackExplanation:
-  - speaker: 
-    text: My hands shoot waves of energy that sway up and down. Try to dodge them!
-    portrait: {fileID: 0}
-  - speaker: 
-    text: After every attack my hands get tired and come down low.
-    portrait: {fileID: 0}
-  - speaker: 
-    text: Jump on them, dash into them or slam them. If you dare.
-    portrait: {fileID: 0}
-  - speaker: 
-    text: Now... let's make a mess!
-    portrait: {fileID: 0}
+  Dialogue:
+  - speaker: The Boss
+    text: "\u0E27\u0E48\u0E32\u0E44\u0E07\u0E40\u0E08\u0E48\u0E49\u0E32\u0E40\u0E14\u0E47\u0E01\u0E17\u0E38\u0E19\u0E15\u0E31\u0E27\u0E08\u0E23\u0E34\u0E07
+      \u0E04\u0E34\u0E14\u0E27\u0E48\u0E32\u0E09\u0E31\u0E19\u0E08\u0E30\u0E1B\u0E25\u0E48\u0E2D\u0E22\u0E40\u0E18\u0E2D\u0E44\u0E1B\u0E07\u0E48\u0E32\u0E22\u0E46\u0E2B\u0E23\u0E2D?"
+    portrait: {fileID: 21300000, guid: 745c250802efd0f4f83a85b19a9a9bfb, type: 3}
+  - speaker: The Boss
+    text: "\u0E1D\u0E31\u0E19\u0E44\u0E1B\u0E40\u0E16\u0E2D\u0E30 \u0E04\u0E19\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E40\u0E18\u0E2E\u0E08\u0E30\u0E15\u0E49\u0E2D\u0E07\u0E15\u0E32\u0E22\u0E2D\u0E22\u0E48\u0E39\u0E17\u0E35\u0E48\u0E19\u0E35\u0E48\u0E41\u0E2B\u0E25\u0E30!"
+    portrait: {fileID: 21300000, guid: 745c250802efd0f4f83a85b19a9a9bfb, type: 3}
+  - speaker: The Boss
+    text: "\u0E1D\u0E31\u0E19\u0E44\u0E1B\u0E40\u0E16\u0E2D\u0E30 \u0E04\u0E19\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E40\u0E18\u0E2E\u0E08\u0E30\u0E15\u0E49\u0E2D\u0E07\u0E15\u0E32\u0E22\u0E2D\u0E22\u0E48\u0E39\u0E17\u0E35\u0E48\u0E19\u0E35\u0E48\u0E41\u0E2B\u0E25\u0E30!"
+    portrait: {fileID: 21300000, guid: 745c250802efd0f4f83a85b19a9a9bfb, type: 3}
   barsTime: 0.9
   winDelay: 2.5
   onEncounterStart:
