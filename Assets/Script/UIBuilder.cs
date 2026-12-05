@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -83,6 +84,57 @@ public static class UIBuilder
         img.preserveAspect = true;
         img.raycastTarget = false;
         return img;
+    }
+
+    // ---------- TextMeshPro versions (used by Tools > Ball > Build UI in Current Scene and UIManager) ----------
+    public static TextMeshProUGUI MakeTMP(Transform parent, string name, string content, float size,
+        TextAlignmentOptions align, Vector2 anchor, Vector2 pos, Vector2 sizeDelta, TMP_FontAsset font = null)
+    {
+        var rt = NewRect(name, parent);
+        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = sizeDelta;
+        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+        if (font != null) t.font = font;
+        t.text = content;
+        t.fontSize = size;
+        t.fontStyle = FontStyles.Bold;
+        t.alignment = align;
+        t.color = Color.white;
+        t.raycastTarget = false;
+        t.overflowMode = TextOverflowModes.Overflow;
+        return t;
+    }
+
+    public static Button MakeTMPButton(Transform parent, string name, string label, Vector2 anchor,
+        Vector2 pos, Vector2 sizeDelta, Color color, TMP_FontAsset font = null)
+    {
+        var rt = NewRect(name, parent);
+        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = sizeDelta;
+        var img = rt.gameObject.AddComponent<Image>();
+        img.color = color;
+        var btn = rt.gameObject.AddComponent<Button>();
+        btn.targetGraphic = img;
+
+        var textRt = NewRect("Label", rt);
+        Stretch(textRt);
+        var t = textRt.gameObject.AddComponent<TextMeshProUGUI>();
+        if (font != null) t.font = font;
+        t.text = label;
+        t.fontSize = sizeDelta.y * 0.4f;
+        t.fontStyle = FontStyles.Bold;
+        t.alignment = TextAlignmentOptions.Center;
+        t.color = Color.white;
+        t.raycastTarget = false;
+        return btn;
+    }
+
+    public static void AddBackground(RectTransform rt, Color color)
+    {
+        var img = rt.gameObject.AddComponent<Image>();
+        img.color = color;
     }
 
     // Buttons need an EventSystem, otherwise nothing can be clicked.

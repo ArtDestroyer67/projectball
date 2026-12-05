@@ -134,8 +134,8 @@ public static class BallToolsSetup
             }
         }
 
-        // Gamemanager + hearts + score + pause/win panels (your own Week11 tool)
-        Week11UISetup.Build();
+        // Gamemanager + hearts + score + pause/win panels (Tools > Ball > Build UI in Current Scene)
+        BallUISetup.Build();
         var gm = Object.FindFirstObjectByType<Gamemanager>();
         if (gm != null)
         {

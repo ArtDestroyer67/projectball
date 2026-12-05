@@ -1,9 +1,14 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 // แสดง HP (เป็น sprite หัวใจ) / Score / Win-Lose / Pause menu โดยอ่านค่าจาก Gamemanager
 // (ใช้ Update อ่านค่าตรง ๆ จึงทำงานได้แม้ Time.timeScale = 0)
-// + Timer / Gem counter (HUD) และหน้าผลลัพธ์แบบ 3 ดาว (สร้างอัตโนมัติถ้ายังไม่มี)
+// + Timer / Gem counter (HUD) และหน้าผลลัพธ์แบบ 3 ดาว
+//
+// Text: every label can be a TextMeshPro text (*TMP fields, made by Tools > Ball > Build UI in Current Scene)
+// OR an old UI Text (scoreText ... fields, kept so older scenes like Level01 still work).
+// Anything that is still empty is built automatically when the game starts.
 public class UIManager : MonoBehaviour
 {
     [Header("HP (Sprite)")]
@@ -12,14 +17,29 @@ public class UIManager : MonoBehaviour
     public Sprite heartEmpty;          // หัวใจที่เสียไป (ว่างได้ = ซ่อน)
     public float heartSize = 90f;
 
-    [Header("HUD")]
+    [Header("HUD - TextMeshPro")]
+    public TMP_Text scoreTMP;
+    public TMP_Text timerTMP;
+    public TMP_Text gemTMP;
+    public TMP_FontAsset font;         // empty = TMP default font
+    [Tooltip("Text before the gem numbers. Empty when a gem icon is next to the text")]
+    public string gemPrefix = "Gems ";
+
+    [Header("HUD - old UI Text (older scenes)")]
     public Text scoreText;
     public Button pauseButton;
 
     [Header("Panels")]
     public GameObject pausePanel;   // มีปุ่ม Resume + Restart
     public GameObject endPanel;     // ข้อความ Win/Lose + ปุ่ม Restart
+    public TMP_Text resultTMP;
     public Text resultText;
+
+    [Header("Result panel pieces (3 stars)")]
+    public Image[] resultStarImages = new Image[3];
+    public Image[] goalIconImages = new Image[3];
+    public TMP_Text[] goalTMP = new TMP_Text[3];
+    public TMP_Text timeResultTMP;
 
     [Header("Star Rating (auto-built when empty)")]
     public bool autoBuildExtras = true;
@@ -27,14 +47,35 @@ public class UIManager : MonoBehaviour
     public Text gemText;
     public Sprite starSprite;       // empty = generated star
 
+    // One wrapper so the code does not care if a label is a TMP text or an old Text
+    private struct Label
+    {
+        private readonly Text legacy;
+        private readonly TMP_Text tmp;
+        public Label(Text legacyText, TMP_Text tmpText) { legacy = legacyText; tmp = tmpText; }
+        public bool IsSet { get { return legacy != null || tmp != null; } }
+        public RectTransform Rect { get { return legacy != null ? legacy.rectTransform : (tmp != null ? tmp.rectTransform : null); } }
+        public void Set(string value)
+        {
+            if (legacy != null) legacy.text = value;
+            if (tmp != null) tmp.text = value;
+        }
+        public void SetColor(Color c)
+        {
+            if (legacy != null) legacy.color = c;
+            if (tmp != null) tmp.color = c;
+        }
+    }
+
+    private Label score, timer, gem, result, timeResult;
+    private readonly Label[] goals = new Label[3];
+
     private Image[] hearts;
 
     // result panel pieces
     private readonly Image[] resultStars = new Image[3];
     private readonly Image[] goalIcons = new Image[3];
-    private readonly Text[] goalTexts = new Text[3];
     private readonly bool[] starRevealed = new bool[3];
-    private Text timeResultText;
     private float endTimer;
 
     private static readonly Color StarOn = new Color(1f, 0.82f, 0.15f, 1f);
@@ -43,6 +84,18 @@ public class UIManager : MonoBehaviour
 
     private void Start()
     {
+        score = new Label(scoreText, scoreTMP);
+        timer = new Label(timerText, timerTMP);
+        gem = new Label(gemText, gemTMP);
+        result = new Label(resultText, resultTMP);
+        timeResult = new Label(null, timeResultTMP);
+        for (int i = 0; i < 3; i++)
+        {
+            resultStars[i] = (resultStarImages != null && i < resultStarImages.Length) ? resultStarImages[i] : null;
+            goalIcons[i] = (goalIconImages != null && i < goalIconImages.Length) ? goalIconImages[i] : null;
+            goals[i] = new Label(null, (goalTMP != null && i < goalTMP.Length) ? goalTMP[i] : null);
+        }
+
         BuildHearts();
         if (autoBuildExtras) BuildExtras();
     }
@@ -69,27 +122,27 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    // ---------- Extras: timer, gem counter, 3-star result, Main Menu buttons ----------
+    // ---------- Extras: timer, gem counter, 3-star result, Main Menu buttons (only what is missing) ----------
     private void BuildExtras()
     {
         if (starSprite == null) starSprite = ProceduralSprites.Star();
         var root = transform;
 
-        if (timerText == null)
-            timerText = UIBuilder.MakeText(root, "Timer Text", "Time 0:00.0", 56, TextAnchor.UpperCenter,
-                new Vector2(0.5f, 1f), new Vector2(0, -30), new Vector2(1000, 80));
-        if (gemText == null)
-            gemText = UIBuilder.MakeText(root, "Gem Text", "Gems 0 / 0", 56, TextAnchor.UpperLeft,
-                new Vector2(0, 1), new Vector2(30, -215), new Vector2(600, 80));
+        if (!timer.IsSet)
+            timer = new Label(null, UIBuilder.MakeTMP(root, "Timer Text", "Time 0:00.0", 56, TextAlignmentOptions.Top,
+                new Vector2(0.5f, 1f), new Vector2(0, -30), new Vector2(1000, 80), font));
+        if (!gem.IsSet)
+            gem = new Label(null, UIBuilder.MakeTMP(root, "Gem Text", "Gems 0 / 0", 56, TextAlignmentOptions.TopLeft,
+                new Vector2(0, 1), new Vector2(30, -215), new Vector2(600, 80), font));
 
         if (pausePanel != null && pausePanel.transform.Find("Menu Button") == null)
         {
-            var menu = UIBuilder.MakeButton(pausePanel.transform, "Menu Button", "Main Menu", Center,
-                new Vector2(0, -280), new Vector2(420, 120), new Color(0.35f, 0.35f, 0.42f, 1f));
+            var menu = UIBuilder.MakeTMPButton(pausePanel.transform, "Menu Button", "Main Menu", Center,
+                new Vector2(0, -280), new Vector2(420, 120), new Color(0.35f, 0.35f, 0.42f, 1f), font);
             menu.onClick.AddListener(OnMenuClicked);
         }
 
-        if (endPanel != null) BuildResultPanel();
+        if (endPanel != null && resultStars[0] == null) BuildResultPanel();
     }
 
     private void BuildResultPanel()
@@ -97,7 +150,7 @@ public class UIManager : MonoBehaviour
         var p = endPanel.transform;
 
         // Move the old Win/Lose text + Restart button to make room for the stars
-        if (resultText != null) resultText.rectTransform.anchoredPosition = new Vector2(0, 400);
+        if (result.IsSet) result.Rect.anchoredPosition = new Vector2(0, 400);
         foreach (var b in endPanel.GetComponentsInChildren<Button>(true))
         {
             if (b.name == "Menu Button") continue;
@@ -107,8 +160,8 @@ public class UIManager : MonoBehaviour
 
         if (p.Find("Menu Button") == null)
         {
-            var menu = UIBuilder.MakeButton(p, "Menu Button", "Main Menu", Center,
-                new Vector2(250, -340), new Vector2(420, 120), new Color(0.35f, 0.35f, 0.42f, 1f));
+            var menu = UIBuilder.MakeTMPButton(p, "Menu Button", "Main Menu", Center,
+                new Vector2(250, -340), new Vector2(420, 120), new Color(0.35f, 0.35f, 0.42f, 1f), font);
             menu.onClick.AddListener(OnMenuClicked);
         }
 
@@ -127,12 +180,12 @@ public class UIManager : MonoBehaviour
             goalIcons[i] = UIBuilder.MakeImage(p, "Goal Icon " + (i + 1), starSprite, Center,
                 new Vector2(-520f, rowY[i]), new Vector2(64, 64));
             goalIcons[i].color = StarOff;
-            goalTexts[i] = UIBuilder.MakeText(p, "Goal Text " + (i + 1), "", 46, TextAnchor.MiddleLeft,
-                Center, new Vector2(40f, rowY[i]), new Vector2(1000, 70));
+            goals[i] = new Label(null, UIBuilder.MakeTMP(p, "Goal Text " + (i + 1), "", 46, TextAlignmentOptions.Left,
+                Center, new Vector2(40f, rowY[i]), new Vector2(1000, 70), font));
         }
 
-        timeResultText = UIBuilder.MakeText(p, "Time Result", "", 44, TextAnchor.MiddleCenter,
-            Center, new Vector2(0, -175), new Vector2(1400, 70));
+        timeResult = new Label(null, UIBuilder.MakeTMP(p, "Time Result", "", 44, TextAlignmentOptions.Center,
+            Center, new Vector2(0, -175), new Vector2(1400, 70), font));
     }
 
     private void Update()
@@ -152,26 +205,22 @@ public class UIManager : MonoBehaviour
             }
         }
 
-        if (scoreText != null) scoreText.text = "Score : " + gm.Score;
+        score.Set("Score : " + gm.Score);
 
-        if (timerText != null)
-        {
-            timerText.text = "Time " + Gamemanager.FormatTime(gm.ElapsedTime)
-                             + " / " + Gamemanager.FormatTime(gm.starTimeLimit);
-            timerText.color = gm.TimeGoalMet ? Color.white : new Color(1f, 0.4f, 0.4f); // red = time star lost
-        }
-        if (gemText != null) gemText.text = "Gems " + gm.GemsCollected + " / " + gm.GemsTotal;
+        timer.Set("Time " + Gamemanager.FormatTime(gm.ElapsedTime)
+                  + " / " + Gamemanager.FormatTime(gm.starTimeLimit));
+        timer.SetColor(gm.TimeGoalMet ? Color.white : new Color(1f, 0.4f, 0.4f)); // red = time star lost
+        gem.Set(gemPrefix + gm.GemsCollected + " / " + gm.GemsTotal);
 
         if (pausePanel != null) pausePanel.SetActive(gm.isPaused && !gm.isEndGame);
         if (endPanel != null)   endPanel.SetActive(gm.isEndGame);
 
-        if (gm.isEndGame && resultText != null)
+        if (gm.isEndGame)
         {
-            resultText.text = gm.isWin ? "YOU WIN!" : "YOU LOSE";
-            resultText.color = gm.isWin ? new Color(0.4f, 1f, 0.4f) : new Color(1f, 0.4f, 0.4f);
+            result.Set(gm.isWin ? "YOU WIN!" : "YOU LOSE");
+            result.SetColor(gm.isWin ? new Color(0.4f, 1f, 0.4f) : new Color(1f, 0.4f, 0.4f));
+            UpdateResult(gm);
         }
-
-        if (gm.isEndGame) UpdateResult(gm);
         else ResetResult();
 
         bool canPlay = !gm.isPaused && !gm.isEndGame;
@@ -200,7 +249,7 @@ public class UIManager : MonoBehaviour
 
         for (int i = 0; i < 3; i++)
         {
-            goalTexts[i].text = lines[i];
+            goals[i].Set(lines[i]);
 
             float revealAt = 0.5f + 0.55f * i;
             bool shown = endTimer >= revealAt;
@@ -208,7 +257,7 @@ public class UIManager : MonoBehaviour
             Color c = earned ? StarOn : StarOff;
 
             resultStars[i].color = c;
-            goalIcons[i].color = c;
+            if (goalIcons[i] != null) goalIcons[i].color = c;
 
             float pop = 1f;
             if (earned)
@@ -225,14 +274,14 @@ public class UIManager : MonoBehaviour
             }
         }
 
-        if (timeResultText != null)
+        if (timeResult.IsSet)
         {
             string t = "Time  " + Gamemanager.FormatTime(gm.ElapsedTime);
             float best = gm.BestTime;
             if (gm.isWin && best >= 0f) t += "      Best  " + Gamemanager.FormatTime(best);
             if (gm.isWin && gm.NewRecord) t += "   NEW RECORD!";
-            timeResultText.text = t;
-            timeResultText.color = (gm.isWin && gm.NewRecord) ? StarOn : Color.white;
+            timeResult.Set(t);
+            timeResult.SetColor((gm.isWin && gm.NewRecord) ? StarOn : Color.white);
         }
     }
 
