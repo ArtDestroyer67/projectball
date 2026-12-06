@@ -882,13 +882,12 @@ MonoBehaviour:
   charsPerSecond: 28
   fadeTime: 0.6
   skipLockTime: 0.3
-  typeSound: {fileID: 0}
+  typeSound: {fileID: 8300000, guid: d47265113b483e24e99f909d5ad43b41, type: 3}
   music: {fileID: 8300000, guid: d49f727710177d748bc79759ba5a3e31, type: 3}
   fadeOnlyWithSprite: 1
   pressToAdvance: 1
   autoAdvance: 1
   escapeSkipsAll: 1
-  skipHint: PRESS SPACE TO SKIP
   slideGroup: {fileID: 115502532}
   fadeGroup: {fileID: 729831122}
   slideImage: {fileID: 1235956198}

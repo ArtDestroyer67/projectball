@@ -222,7 +222,7 @@ GameObject:
   - component: {fileID: 28474589}
   - component: {fileID: 28474588}
   m_Layer: 0
-  m_Name: Text Popup (Show) (3)
+  m_Name: Text PopUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -325,7 +325,7 @@ GameObject:
   - component: {fileID: 44861833}
   - component: {fileID: 44861832}
   m_Layer: 0
-  m_Name: Text Popup (Show) (5)
+  m_Name: Text PopUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -556,7 +556,7 @@ GameObject:
   - component: {fileID: 99603617}
   - component: {fileID: 99603616}
   m_Layer: 0
-  m_Name: Text Popup (Show) (7)
+  m_Name: Text PopUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -787,7 +787,7 @@ GameObject:
   - component: {fileID: 275815368}
   - component: {fileID: 275815367}
   m_Layer: 0
-  m_Name: Text Popup (Show) (4)
+  m_Name: Text PopUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -913,85 +913,6 @@ Transform:
   - {fileID: 1722739961}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &433195958
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 433195960}
-  - component: {fileID: 433195959}
-  m_Layer: 0
-  m_Name: AudioManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &433195959
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 433195958}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b35017b90c04c8c8394eb3c804968a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  coinClip: {fileID: 0}
-  damageClip: {fileID: 0}
-  keyClip: {fileID: 0}
-  bgmClip: {fileID: 8300000, guid: 273712281bb11c840bd94576ef25b0bd, type: 3}
-  sceneBgm: []
-  jumpClip: {fileID: 0}
-  slamStartClip: {fileID: 0}
-  slamLandClip: {fileID: 0}
-  dashClip: {fileID: 0}
-  impulseClip: {fileID: 0}
-  hitClip: {fileID: 0}
-  splatClips: []
-  bossIntroClip: {fileID: 0}
-  bossWarningClip: {fileID: 0}
-  bossShootClip: {fileID: 0}
-  bossHitClip: {fileID: 0}
-  explosionClip: {fileID: 0}
-  winClip: {fileID: 0}
-  loseClip: {fileID: 0}
-  clickClip: {fileID: 0}
-  playBgmOnStart: 1
-  bgmVolume: 0.25
-  bgmVolumeWhenPaused: 0.08
-  masterVolume: 0.8
-  coinVolume: 0.6
-  damageVolume: 0.9
-  keyVolume: 0.8
-  jumpVolume: 0.35
-  slamVolume: 0.9
-  grappleVolume: 0.6
-  hitVolume: 0.7
-  splatVolume: 0.85
-  bossVolume: 0.7
-  jingleVolume: 0.8
-  uiVolume: 0.5
---- !u!4 &433195960
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 433195958}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &484805773
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1099,7 +1020,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8616516828952971914, guid: 0047be843adc98c489e884b0aa3490db, type: 3}
       propertyPath: m_Name
-      value: RedGrapple (1)
+      value: RedGrapple
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1118,7 +1039,7 @@ GameObject:
   - component: {fileID: 567767541}
   - component: {fileID: 567767540}
   m_Layer: 0
-  m_Name: Text Popup (Show) (10)
+  m_Name: Text PopUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1296,7 +1217,7 @@ TilemapRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 08fd87e652cf8b8498eb8ed3e14a28c5, type: 2}
+  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -67363,7 +67284,7 @@ GameObject:
   - component: {fileID: 771529856}
   - component: {fileID: 771529855}
   m_Layer: 0
-  m_Name: Prop And Player (16x16)_1
+  m_Name: SprayWall
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -67628,7 +67549,7 @@ GameObject:
   - component: {fileID: 884502395}
   - component: {fileID: 884502394}
   m_Layer: 0
-  m_Name: Text Popup (Show) (6)
+  m_Name: Text PopUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -67896,7 +67817,7 @@ GameObject:
   - component: {fileID: 929792061}
   - component: {fileID: 929792063}
   m_Layer: 0
-  m_Name: Prop And Player (16x16)_4
+  m_Name: LockedDoor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -68043,11 +67964,11 @@ Transform:
   m_GameObject: {fileID: 942485439}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 97, y: -3.5, z: 10.421489}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1505937941}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &951801307
 PrefabInstance:
@@ -68112,7 +68033,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 0}
+    m_TransformParent: {fileID: 1505937941}
     m_Modifications:
     - target: {fileID: 3077193886884640806, guid: c0519460a841f4343a7572b693e9b144, type: 3}
       propertyPath: m_Name
@@ -68120,15 +68041,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8665629937563236634, guid: c0519460a841f4343a7572b693e9b144, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 97
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8665629937563236634, guid: c0519460a841f4343a7572b693e9b144, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -3.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8665629937563236634, guid: c0519460a841f4343a7572b693e9b144, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 10.421489
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8665629937563236634, guid: c0519460a841f4343a7572b693e9b144, type: 3}
       propertyPath: m_LocalRotation.w
@@ -68166,6 +68087,11 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1345463730}
   m_SourcePrefab: {fileID: 100100000, guid: c0519460a841f4343a7572b693e9b144, type: 3}
+--- !u!4 &980527526 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8665629937563236634, guid: c0519460a841f4343a7572b693e9b144, type: 3}
+  m_PrefabInstance: {fileID: 980527525}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1003219628
 GameObject:
   m_ObjectHideFlags: 0
@@ -68225,11 +68151,11 @@ Transform:
   m_GameObject: {fileID: 1033621705}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 92, y: -3.5, z: 10.421489}
+  m_LocalPosition: {x: -5, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1505937941}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1049845413
 PrefabInstance:
@@ -68300,7 +68226,7 @@ GameObject:
   - component: {fileID: 1114519926}
   - component: {fileID: 1114519925}
   m_Layer: 0
-  m_Name: Text Popup (Show)
+  m_Name: Text PopUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -68498,7 +68424,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8616516828952971914, guid: 0047be843adc98c489e884b0aa3490db, type: 3}
       propertyPath: m_Name
-      value: RedGrapple (2)
+      value: RedGrapple
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -169697,7 +169623,7 @@ GameObject:
   - component: {fileID: 1265187238}
   - component: {fileID: 1265187237}
   m_Layer: 0
-  m_Name: Text Popup (Show) (2)
+  m_Name: Text PopUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -170107,7 +170033,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8616516828952971914, guid: 0047be843adc98c489e884b0aa3490db, type: 3}
       propertyPath: m_Name
-      value: RedGrapple (3)
+      value: RedGrapple
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -170119,6 +170045,40 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2886240485703575590, guid: f5edd4da2f6b84f4b907068c4c6642e7, type: 3}
   m_PrefabInstance: {fileID: 1761288097}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1505937940
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1505937941}
+  m_Layer: 0
+  m_Name: Obstacle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1505937941
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1505937940}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 97, y: -3.5, z: 10.421489}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 942485440}
+  - {fileID: 1033621706}
+  - {fileID: 980527526}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1544794737
 GameObject:
   m_ObjectHideFlags: 0
@@ -170426,6 +170386,67 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 2f077ea287348f340bbc90e574f729fd, type: 3}
+--- !u!1001 &1706286272
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1868821050763269806, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1868821050763269806, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1868821050763269806, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1868821050763269806, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1868821050763269806, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1868821050763269806, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1868821050763269806, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1868821050763269806, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1868821050763269806, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1868821050763269806, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2891420818562540935, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: bgmClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 273712281bb11c840bd94576ef25b0bd, type: 3}
+    - target: {fileID: 7997035115532644150, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
+      propertyPath: m_Name
+      value: AudioManager
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 007fbb14d8719f34c98ad755bc1b3fb6, type: 3}
 --- !u!1001 &1713264839
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -170959,7 +170980,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6909191661122015299, guid: f5edd4da2f6b84f4b907068c4c6642e7, type: 3}
       propertyPath: m_Name
-      value: Gem (2)
+      value: Gem (1)
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -171035,7 +171056,7 @@ GameObject:
   - component: {fileID: 2015095110}
   - component: {fileID: 2015095109}
   m_Layer: 0
-  m_Name: Text Popup (Show) (8)
+  m_Name: Text PopUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -171273,7 +171294,7 @@ GameObject:
   - component: {fileID: 2100862936}
   - component: {fileID: 2100862935}
   m_Layer: 0
-  m_Name: Text Popup (Show) (1)
+  m_Name: Text PopUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -172989,8 +173010,6 @@ MonoBehaviour:
   grappleRadius: 6
   defualtPoleCooldown: 1
   cooldown: 0
-  speedMultiplier: 1
-  reachMultiplier: 1
 --- !u!1001 &5034078375148531106
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -173194,6 +173213,7 @@ PrefabInstance:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 1706286272}
   - {fileID: 2078955080}
   - {fileID: 2174901388532926571}
   - {fileID: 820273249}
@@ -173211,14 +173231,11 @@ SceneRoots:
   - {fileID: 541938261}
   - {fileID: 1560383977}
   - {fileID: 1525205096357730335}
-  - {fileID: 433195960}
   - {fileID: 1887235839}
   - {fileID: 1956780998}
   - {fileID: 1748396482}
   - {fileID: 5034078375148531106}
-  - {fileID: 942485440}
-  - {fileID: 1033621706}
-  - {fileID: 980527525}
+  - {fileID: 1505937941}
   - {fileID: 98190530}
   - {fileID: 1114519927}
   - {fileID: 2100862937}

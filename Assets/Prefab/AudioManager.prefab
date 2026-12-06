@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7997035115532644150
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1868821050763269806}
+  - component: {fileID: 2891420818562540935}
+  m_Layer: 0
+  m_Name: AudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1868821050763269806
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7997035115532644150}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2891420818562540935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7997035115532644150}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b35017b90c04c8c8394eb3c804968a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  bgmClip: {fileID: 8300000, guid: 6f25466a144d9af47b648abc6f1aa509, type: 3}
+  coinClip: {fileID: 8300000, guid: 58c05ea3800761f4f8e92782de25a42c, type: 3}
+  damageClip: {fileID: 8300000, guid: 8bc663ec0380def4d916b2ef8baeb379, type: 3}
+  keyClip: {fileID: 8300000, guid: 1b6843e99d2a0334ea8f26c1c6a3fbbf, type: 3}
+  jumpClip: {fileID: 8300000, guid: a8f73fa6da32bd944b3f5ff2ec1be4c0, type: 3}
+  slamStartClip: {fileID: 8300000, guid: 3d8ce8cd42c63bb44b6f4fa801893722, type: 3}
+  slamLandClip: {fileID: 8300000, guid: fafac8210e649a84d9f1394058a9bf0e, type: 3}
+  dashClip: {fileID: 8300000, guid: dbc54434a88ba6c49a4dd5005670e49b, type: 3}
+  impulseClip: {fileID: 8300000, guid: c6334e0001614374f9e0d1d859d64c40, type: 3}
+  hitClip: {fileID: 8300000, guid: 6f3614c6c51de0f4892f6020cbe01b80, type: 3}
+  splatClips:
+  - {fileID: 8300000, guid: 85b600eea4ccecc4c86b2cd3ad44b2b1, type: 3}
+  - {fileID: 8300000, guid: cbb8a11d64e2e794bbe3974c757f43d8, type: 3}
+  - {fileID: 8300000, guid: 026a0357e6dcc3c418ccb7367597dfca, type: 3}
+  bossIntroClip: {fileID: 8300000, guid: f09bf18492e9d724abc4ba550f0e8f75, type: 3}
+  bossWarningClip: {fileID: 8300000, guid: 95669ea7dcde86e4493c1584a4acb274, type: 3}
+  bossShootClip: {fileID: 8300000, guid: 72afa20f0de428146a976ff1fb61598d, type: 3}
+  bossHitClip: {fileID: 8300000, guid: 58950b783dc75b34bace124b56d02c60, type: 3}
+  explosionClip: {fileID: 8300000, guid: c3ab10aa40f7f354d97787b40feef158, type: 3}
+  winClip: {fileID: 8300000, guid: fe1f7c40548deb240a5f5fd2f7da3690, type: 3}
+  loseClip: {fileID: 8300000, guid: 20d746b87cd1916418ab886ccbc29707, type: 3}
+  clickClip: {fileID: 8300000, guid: 37e43ffd08847c84f809d7182bd8787e, type: 3}
+  masterVolume: 0.8
